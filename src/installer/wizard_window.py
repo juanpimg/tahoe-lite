@@ -2369,7 +2369,7 @@ class InstallerWindow(OpaqueSurface):
         self.frame_edge = WizardFrame(self)
         self.frame_edge.setGeometry(self.rect())
         self.resize_border = ResizeBorder(self)
-        self.sidebar_opaque = False
+        self.sidebar_opaque = True  # Tahoe Lite: opaque sidebar, no blur behind
         self.sidebar_tint = QColor(Qt.GlobalColor.transparent)
         self.backdrop_blurred = False
         self.blur_region = QRegion()
@@ -2965,6 +2965,10 @@ class InstallerWindow(OpaqueSurface):
         window = self.windowHandle()
         if window is None or not self.isVisible():
             return
+        # Tahoe Lite: no compositor blur behind this frameless window. KWin's
+        # native blur painted a rectangular patch outside the rounded corners.
+        # The sidebar is opaque instead.
+        return
         region = QRegion()
         if self.settings_mode and not self.sidebar_opaque:
             region = QRegion(self.sidebar_outline().toFillPolygon().toPolygon())
@@ -2998,6 +3002,7 @@ class InstallerWindow(OpaqueSurface):
             alpha = round(255 * (1 - transparency / 100))
         if group.get("FinderOpaque", "false").lower() == "true":
             alpha = 255
+        alpha = 255  # Tahoe Lite: opaque sidebar (no blur behind)
         opaque = alpha == 255
         if opaque != self.sidebar_opaque:
             self.sidebar_opaque = opaque
