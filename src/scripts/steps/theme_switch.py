@@ -20,7 +20,7 @@ from pathlib import Path
 
 from paths import REPO_ROOT
 from distro import user_service_manager_command
-from steps._helpers import HOME, fail, kw_write, ok, offline, theme_mode, warn
+from steps._helpers import HOME, fail, feat_enabled, kw_write, ok, offline, theme_mode, warn
 from steps._scheduler import (
     RemovalStatus, cron_command, install_at_times, is_systemd, remove_periodic,
 )
@@ -217,6 +217,8 @@ def _install_units() -> bool:
 
 
 def _start_watcher() -> None:
+    if not feat_enabled("GTK"):
+        return
     if not BIN_DEST.is_file() or not os.access(BIN_DEST, os.X_OK):
         return
     # Use the same session-owned process as login. A detached subprocess can
@@ -239,7 +241,7 @@ def _start_watcher() -> None:
 def restore_watcher_after_install(*, activate: bool):
     # install() stops the old follower before replacing it. Activation may
     # return early or be cancelled long before the schedule is started.
-    resume = activate or bool(_watcher_pids())
+    resume = (activate or bool(_watcher_pids())) and feat_enabled("GTK")
     try:
         yield
     finally:
@@ -391,10 +393,14 @@ def install() -> None:
         except (OSError, ValueError) as error:
             fail(tr("Could not install desktop settings launcher: {error}", error=error))
         AUTOSTART_DIR.mkdir(parents=True, exist_ok=True)
-        (AUTOSTART_DIR / GTK_SYNC_DESKTOP).write_text(
-            "[Desktop Entry]\nType=Application\nName=MacTahoe appearance sync\n"
-            f'Exec="{BIN_DEST}" watch-system\nOnlyShowIn=KDE;\n'
-            "X-KDE-autostart-phase=2\nNoDisplay=true\n")
+        if feat_enabled("GTK"):
+            (AUTOSTART_DIR / GTK_SYNC_DESKTOP).write_text(
+                "[Desktop Entry]\nType=Application\nName=MacTahoe appearance sync\n"
+                f'Exec="{BIN_DEST}" watch-system\nOnlyShowIn=KDE;\n'
+                "X-KDE-autostart-phase=2\nNoDisplay=true\n")
+        else:
+            # Lite fork: no appearance-sync daemon when GTK theming is disabled.
+            (AUTOSTART_DIR / GTK_SYNC_DESKTOP).unlink(missing_ok=True)
         ok(tr('Theme switcher installed'))
     else:
         warn(tr('Theme switcher not installed'))

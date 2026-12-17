@@ -69,9 +69,8 @@ def install(source, *, enabled=True):
     else:
         # The ownership check above protects unrelated entries and symlinks.
         desktop.unlink(missing_ok=True)
-    startup = ("[Desktop Entry]\nType=Application\nName=Liquid KDE Update Notifications\n"
-               f'Exec="{quoted}" --watch-updates\nOnlyShowIn=KDE;\nNoDisplay=true\n{DESKTOP_MARKER}\n')
-    atomic_write(_autostart(), startup.encode())
+    # Lite fork: no background update-notification watcher.
+    _autostart().unlink(missing_ok=True)
     # The panel can still open the installed edition if its shortcut disappears.
     # Golden Gate also uses this record to protect its active staged checkout.
     atomic_write(_installed_source_record(), os.fsencode(source) + b"\n")
