@@ -1,27 +1,27 @@
 {
-  "version": "0.112.1",
+  "version": "0.113.2",
   "gallery_commit": "e203511a1595565ad48dfb4ff25886296608b3f9",
-  "scope": "Recommended v0.112.1 addresses a Plasma stall during rapid focus changes and restores the recovery monitor when installation or activation is interrupted.",
+  "scope": "v0.113.2 restores translated installer help for the current reset instructions and adds the optional terminal help and option error in all 15 catalogs.",
   "checks": [
     {
-      "command": "The maintainer observed an unresponsive desktop. A live stack sample showed the global menu rebuilding delegates during a task change. The missing monitor recovered the shell after being started and rearmed after five minutes.",
+      "command": "Inspected v0.113.1 CI job 154652795668. All 15 previously failing test_every_python_message_has_a_complete_catalog cases passed in the corrected local suite.",
       "result": "passed"
     },
     {
-      "command": "Commit 68713a335761 passed the native menu suite and 319 focused Python cases. The regression produced one menu source change instead of 404 for 101 window switches. The release candidate has identical implementation, tests and component hashes.",
+      "command": "Ran python3 -m pytest -q tests/test_multilanguage.py tests/test_localization.py tests/test_installer_ui.py with 270 passing cases and verified the component manifest.",
       "result": "passed"
     },
     {
-      "command": "KDE neon on Wayland with Plasma 6.8.1 and Qt 6.11.1 completed 60 recorded focus changes and 110 shell UI probes. Interrupting activation restored one monitor without a shell restart. See TESTING.md.",
+      "command": "Checked ./installer --help and the ./install --no-terminal --uninstall rejection for all 15 translations.",
       "result": "passed"
     },
     {
-      "command": "The component manifest and 102 release, updater, Plasma safety and interrupted activation checks passed. A clean v0.112.0 checkout updated to ed979f2c8993 through the installer with local release data and Git transport. Verified the summary, version, commit, clean tree and no repeat offer.",
+      "command": "Used ./installer --check-update, --update and --check-update from v0.113.1 on Recommended with local release metadata. Verified the exact summary, clean 4e5ca0ddd993 checkout and saved channel.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-17 the maintainer requested a recommended patch release of the verified Plasma fix and asked that verified nonvisual fixes ship without a separate release request.",
-  "coverage_limits": "The VM covered one display. The main-thread sample identified the menu path during the stall without isolating the original triggering event. QEMU reported a fault during teardown after guest shutdown. The prepublication update exercised a source checkout.",
-  "source_sha256": "2c907aef414515a2320911b31e87a219b7f5a2df304eaa249b884b6fe21f0dfb"
+  "approval": "On 2026-12-17 the maintainer requested the dependency and desktop performance fixes from the v0.113.0 review. CI revealed a missing translated help key after the reset description changed. The repository directs nonvisual corrections to Recommended. There are no intended appearance changes.",
+  "coverage_limits": "The previous CI failure is recorded in TESTING.md. Focused validation covers all affected translations. No desktop or package logic changed after v0.113.1. Prepublication updates used a local fixture.",
+  "source_sha256": "783c6162579b85c975c4af9b715a93eab05c64e49536aa23ae20e164519f0498"
 }

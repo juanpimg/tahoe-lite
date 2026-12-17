@@ -7,6 +7,183 @@
   A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON TAHOE. CREDIT THE SOURCE.
 -->
 
+## Published recommended v0.113.2 update
+
+On 2026-12-17, [workflow 50154128000](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/actions/runs/50154128000)
+published [v0.113.2](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/releases/tag/v0.113.2)
+on Recommended. In two isolated checkouts, one starting at Recommended
+v0.113.1 and one at Experimental v0.113.0, `./installer --check-update`
+queried GitHub anonymously and offered the expected version and summary.
+Running `./installer --update` reached the tagged commit `4195b8193591`
+with VERSION 0.113.2 and a clean tree in both cases. Each installer kept
+its original channel and offered no further update.
+The direct Experimental update completed after retrying once GitHub’s
+anonymous API quota reset. [All 19 Tahoe CI jobs](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/actions/runs/50154129561)
+passed on the release commit, including the previously failing language tests.
+These checks covered source upgrades. Desktop coverage is recorded below.
+
+## Installer help checks for v0.113.2
+
+On 2026-12-17, [Tahoe CI job 154652795668](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/actions/runs/50152266611/job/154652795668)
+reported 15 failures on v0.113.1. The installer help changed its description
+of the default feature set, leaving the catalog keys out of date in every
+translation. The fix updates those keys, the translated reset instructions
+and the two messages for the optional terminal.
+
+All 270 cases in test_multilanguage.py, test_localization.py and
+test_installer_ui.py passed locally, including all 15 failures from CI.
+For each language the public installer help showed the translated option
+and the install launcher rejected an incompatible terminal and uninstall
+combination with the localized message. The component manifest passed.
+
+An isolated Recommended v0.113.1 checkout used the normal installer check,
+update and recheck with local release metadata. It reached `4e5ca0ddd993`,
+kept its channel and reported v0.113.2 with a clean tree and no further
+offer. Only 15 catalog files changed under src. The v0.113.1 performance
+and desktop measurements below cover the identical implementation.
+
+## Published recommended v0.113.1 update
+
+On 2026-12-17, [workflow 50152266607](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/actions/runs/50152266607)
+published [v0.113.1](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/releases/tag/v0.113.1)
+on Recommended. In two isolated checkouts, one starting at Recommended
+v0.112.1 and one at Experimental v0.113.0, `./installer --check-update`
+queried GitHub anonymously and offered the expected version and summary.
+Running `./installer --update` reached the tagged commit `b42e5985795a`
+with VERSION 0.113.1 and a clean tree in both cases. Each installer kept
+its original channel and offered no further update.
+This check covered a source upgrade. Desktop coverage is recorded below.
+
+## Dependency and desktop checks for v0.113.1
+
+On 2026-12-17, 571 installer, package, component and update tests, 233 wizard,
+localization, static and theme switch tests, and four native Dock and Spotlight
+tests passed. Both public launchers opened the wizard offscreen with each
+terminal flag. The wizard defaults and backend plan agreed. Tests covered the
+previously managed Kitty profile, explicit opt-out, removal and restoration.
+[CI run 50134309119](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/actions/runs/50134309119)
+covers the v0.113.0 baseline.
+
+### Installed package checks
+
+Each comparison retained the same package plan, including Kitty. Timings
+are median wall times for five runs after warm-up, alternating order.
+Both methods returned the same missing packages on each machine.
+
+| System | Packages | Calls before → after | Milliseconds before → after |
+| --- | ---: | ---: | ---: |
+| CachyOS | 61 | 61 → 1 | 1,722.5 → 28.5 |
+| KDE neon 24.04 | 74 | 148 → 2 | 885.0 → 12.7 |
+
+A fresh default plan omitted Kitty and Hack on both systems. On neon the APT
+simulation dropped from seven new packages to four with zero removals.
+No packages were installed. Tests also exercised multiarch status, unpacked
+packages, a missing architecture on a never-installed package, query failures,
+RPM providers, cancellation and the fresh check after a transaction.
+
+### Desktop activity
+
+The disposable KDE neon guest ran Plasma 6.8.1, Qt 6.11.1, six virtual CPUs
+and 8 GiB RAM. The host used Qt 6.11.2. All workloads used synthetic data.
+
+- In a folder with 20,000 files the closed Downloads model stayed unloaded.
+  Across 15 additions of excluded files, median process CPU per observation
+  went from 81.2 to 0.07 ms on CachyOS and 135.0 to 0.10 ms on neon. The
+  earlier v0.113.0 review timed model updates. The closed control included
+  250 ms of event-loop waiting. Opening loaded seven entries. Completion,
+  drag freezing, releasing after dismissal and rapid reopen all passed.
+- On three runs two views of the shared Trash count agreed after startup,
+  adding hidden and newline names through gio, restoring a file, emptying
+  and recreating the directory. A trace spanning the actions and 10.5 idle
+  seconds showed no ls or wc processes. The baseline started four shell
+  pipelines in about ten seconds including startup.
+- On a private bus, 11 pin toggles with a 40-item history made 12 list calls
+  including initial load, down from 23. With 256 KiB per text item the median
+  time to the updated model fell from 83.13 to 62.38 ms on CachyOS. At
+  64 KiB it fell from 24.52 to 19.24 ms.
+- With the staged City III visibility binding, a Qt Quick harness counted
+  188, zero and 187 sweep events across three consecutive three-second
+  intervals with the face visible, hidden and visible again. The hidden
+  v0.113.0 model had produced 188 events in three seconds.
+
+The guest shut down cleanly after about eight minutes and removed its overlay.
+The checks cover model activity and installer behavior. External Trash volumes,
+a full desktop installation, GPU timing, whole-desktop FPS and a live 3D
+render were outside this follow-up.
+
+### Upgrade rehearsal
+
+Isolated checkouts of Recommended v0.112.1 and Experimental v0.113.0 used
+local release metadata and the normal installer check, update and recheck.
+Both reached candidate `3411dc6e9665`, preserved the selected channel and
+reported a clean v0.113.1 checkout with no further offer.
+
+## Published experimental v0.113.0 update
+
+On 2026-12-17, [workflow 50134309476](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/actions/runs/50134309476)
+published [v0.113.0](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/releases/tag/v0.113.0)
+on Experimental. Recommended stayed on v0.112.1. In an isolated, clean
+v0.112.1 checkout, `./installer --check-update` queried GitHub anonymously
+and offered the expected version and summary. Running `./installer --update`
+reached the tagged commit `bc15668572c7` with VERSION 0.113.0 and a clean
+tree. The installer kept Experimental and offered no further update.
+This check covered a source upgrade. Desktop coverage is recorded below.
+
+## Experimental v0.113.0 performance and recovery checks
+
+On 2026-12-17 the maintainer identified 3D rendering as a possible
+contributor to [#226](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/issues/226).
+The reporter described restarts with high load and swap use on Debian
+testing, Wayland and NVIDIA. [#227](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/issues/227)
+reported lag, memory pressure and battery drain.
+
+A disposable KDE neon guest ran Plasma 6.8.1 on Wayland, Qt 6.11.1,
+six vCPUs, 8 GiB RAM and virgl on AMD graphics. A targeted installation
+loaded the launcher and Acrylic Glass. The installed monitor ran both checks.
+The five changed implementation files matched `75794d7e68c9`.
+
+- With 12 CPU workers running, we stopped plasmashell for 79 seconds.
+  CPU PSI some avg10 ranged from 47.41% to 98.52% during the timed probes.
+  The same process answered the UI probe after SIGCONT. No recovery ran.
+- Once CPU PSI dropped below 5%, we stopped plasmashell again with KWin
+  responsive. The same monitor requested one managed restart. A new shell
+  answered the UI probe after 69.2 seconds.
+
+The comparisons used v0.112.1 as the baseline. Times are medians.
+
+| Controlled workload | Before | After |
+| --- | ---: | ---: |
+| Acrylic Glass readback and map update, 51 pairs | 1.555 ms | 0.440 ms |
+| QEMU graphics engine time per 1,300 cycles, three runs each | 444.65 ms | 352.47 ms |
+| Spotlight Files with 20,000 files, 11 warm runs | 359.76 ms | 50.61 ms |
+| Spotlight test process peak RSS | 50.58 MiB | 29.25 MiB |
+| Appearance monitor CPU per simulated idle minute, ten runs | 52.30 ms | 1.29 ms |
+
+The 1920 × 1080 OpenGL framebuffer had three lines of 40 glyphs. After
+seven warm-up pairs, alternating the two readback loops returned identical
+colors at all 1,800 points with one read instead of 15. The host's
+deduplicated `drm-engine-gfx` counters include other guest graphics work.
+The native Files model returned the same 40 names in order for an empty
+query without keyboard delay. Baloo was paused for both runs after the
+guest extractor failed to connect to Wayland. The idle test simulated
+sleep and D-Bus replies with 250 extra settings. Full snapshots fell from
+240 to one and health probes from 20 to seven.
+
+Both KWin targets and the launcher built. All 215 focused monitor,
+appearance, clock, scheduler, readback, release and updater tests passed.
+The guest passed 89 tests including native Spotlight cases and a further
+70 checks of recovery and readback after the final adjustments. A clean
+v0.112.1 checkout updated to `ece2f31d7dac` through the Experimental
+installer using local release data and Git transport. The summary,
+VERSION, clean tree, channel and absence of a repeat offer were verified.
+
+The full installation lacked four packages in the guest. Testing covered
+the affected components. NVIDIA activity and suspension were simulated in
+tests. The guest did not reproduce the reporter's hardware or a real 3D
+render. These measurements cannot establish desktop FPS, whole-system
+memory or battery life. QEMU faulted during shutdown after the logs and
+captures had been saved. The disposable overlay was removed.
+
 ## Published recommended v0.112.1 update
 
 On 2026-12-17, [workflow 49997166422](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/actions/runs/49997166422)
