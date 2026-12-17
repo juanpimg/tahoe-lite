@@ -32,7 +32,6 @@ from log import (
     banner, errors, fail, info, note, ok, progress_done, progress_reset, progress_event, step, warn,
 )
 from launcher_defaults import edition_name
-from rounded_corners_compat import CORNER_RADIUS
 from preflight import run_preflight
 from state import RunTracker
 from step_runner import run_phase, step_deps, step_exists, step_has_phase, step_module
@@ -70,8 +69,7 @@ def _cancellable_entrypoint(func):
 
 ALL_FEATURES = [
     "wallpapers", "fonts", "cursors", "plasma_theme", "window_decorations",
-    "kvantum", "color_schemes", "icons", "plasmoids", "globalmenu", "acrylic_glass",
-    "rounded_corners",
+    "kvantum", "color_schemes", "icons", "plasmoids", "globalmenu",
     "global_theme", "layout", "sounds", "gtk", "terminal", "firefox", "sddm", "plymouth", "apps",
     "nautilus", "nautilus_bookmarks", "portals", "oled_care", "clipboard", "apply_theme",
     "kconf_update",
@@ -84,7 +82,7 @@ INSTALL_ORDER = [
     "kvantum", "gtk", "terminal", "firefox", "icons", "cursors", "global_theme", "wallpapers",
     "sounds",
     "kconf_update",
-    "plasmoids", "globalmenu", "acrylic_glass", "rounded_corners",
+    "plasmoids", "globalmenu",
     "layout", "nautilus", "apps", "portals", "plymouth", "clipboard",
 ]
 
@@ -99,8 +97,6 @@ FEATURE_DESC = {
     "icons": "App and system icons",
     "plasmoids": "Desktop widgets",
     "globalmenu": "Application menu bar",
-    "acrylic_glass": "Window blur",
-    "rounded_corners": "Rounded windows",
     "global_theme": "Plasma look and feel",
     "layout": "Top bar and Dock",
     "sounds": "System sound theme",
@@ -142,8 +138,6 @@ Options:
     --icons            macOS-style icon set
     --plasmoids        Custom Plasma widgets (Menu, Launcher, Trashcan)
     --globalmenu       Global menu bar (app menus in the top panel)
-    --acrylic-glass    KWin blur + rounded corners effect
-    --rounded-corners  Download, build, and enable KDE Rounded Corners
     --global-theme     Plasma global theme (look-and-feel package)
     --layout           Panel layout (top bar + dock)
     --sounds           Notification and event sounds
@@ -174,7 +168,7 @@ Options:
                        and apply the bundled wallpaper once
   Persistence:
     --save             Save current flags to features.json
-    --reset            Reset features.json to all-true defaults
+    --reset            Reset features.json to the lite defaults
     --check-update     Check GitHub for a newer release and exit
     --preflight        Run preflight checks (sudo, paths, Qt6, IDs) and exit
     --restart          Restart Plasma shell. Standalone (no other flags)
@@ -210,8 +204,6 @@ Options:
     --icons            Remove icon themes
     --plasmoids        Remove custom Plasma widgets
     --globalmenu       Remove the global menu bar
-    --acrylic-glass    Remove KWin blur effect
-    --rounded-corners  Remove KDE Rounded Corners effect
     --global-theme     Remove Plasma global theme
     --layout           Reset panel layout to default
     --sounds           Remove notification sounds
@@ -229,11 +221,15 @@ Examples:
 
 
 DEFAULT_FEATURES: dict[str, object] = {f: True for f in ALL_FEATURES}
-# Opt-in: shifts panel geometry on a timer — only wanted on OLED monitors.
-DEFAULT_FEATURES["oled_care"] = False
+# Lite profile: keep the macOS look, skip optional extras and background services.
+for _disabled in (
+    "clipboard", "oled_care", "sounds", "gtk", "terminal", "firefox", "sddm",
+    "plymouth", "apps", "nautilus", "nautilus_bookmarks", "portals",
+):
+    DEFAULT_FEATURES[_disabled] = False
 DEFAULT_FEATURES["oled_interval"] = 5   # minutes between shifts (1-59)
 DEFAULT_FEATURES["oled_max_shift"] = 8  # max shift distance in px (1-16)
-DEFAULT_FEATURES["theme_mode"] = "auto"
+DEFAULT_FEATURES["theme_mode"] = "dark"
 
 
 def _coerce_int(value: object, default: int, lo: int, hi: int) -> int:
@@ -678,12 +674,8 @@ def apply_overrides(feat: dict[str, object], parsed: ParsedArgs) -> dict[str, ob
     if parsed.firefox_swipe is not None:
         feat["firefox_swipe"] = parsed.firefox_swipe
 
-    from installer_choices import use_user_launcher
-    launcher_installed = bool(feat.get("plasmoids"))
-    if parsed.only_mode and parsed.cli_overrides.get("clipboard"):
-        from steps.plasmoids import DEST_DIR, LAUNCHER_ID
-        launcher_installed |= (DEST_DIR / LAUNCHER_ID / "metadata.json").is_file()
-    feat["clipboard"] = launcher_installed and not use_user_launcher()
+    # Clipboard history is opt-in in the lite profile.
+    feat["clipboard"] = bool(parsed.cli_overrides.get("clipboard"))
 
     if parsed.theme_mode:
         feat["theme_mode"] = parsed.theme_mode
@@ -955,12 +947,6 @@ _VERIFY_CHECKS = [
      "MacTahoeLiquidKde", "Plasma theme"),
     ("window_decorations", "kwinrc", "org.kde.kdecoration2", "theme",
      "__aurorae__svg__MacTahoeLiquidKde", "Window decorations"),
-    ("rounded_corners", "kwinrc", "Plugins", "kwin4_effect_shapecornersEnabled",
-     "true", "KDE Rounded Corners"),
-    ("rounded_corners", "kwinrc", "Round-Corners", "Size",
-     str(CORNER_RADIUS), "KDE Rounded Corners active radius"),
-    ("rounded_corners", "kwinrc", "Round-Corners", "InactiveCornerRadius",
-     str(CORNER_RADIUS), "KDE Rounded Corners inactive radius"),
 ]
 
 
@@ -1030,7 +1016,7 @@ def _layout_is_installed() -> bool:
 # Compiled .so + QML drops — if any fails to install, abort rather than
 # ship a half-broken desktop.
 CRITICAL_INSTALL_FEATURES = {
-    "globalmenu", "plasmoids", "acrylic_glass", "rounded_corners", "clipboard",
+    "globalmenu", "plasmoids", "clipboard",
 }
 
 
@@ -1311,17 +1297,11 @@ def _run_install_steps(feat: dict[str, object]) -> int:
     check_cancelled()
     if not deps_ok:
         return 1
-    if should_process("acrylic_glass", feat) or should_process("rounded_corners", feat):
-        from steps._helpers import kwin_executable_replaced
-        if kwin_executable_replaced():
-            fail(tr('KWin was updated while running. Log out, log back in, then run the installer again to install the effects.'))
-            progress_event("phase", id="dependencies", state="failed")
-            return 1
 
     progress_event('phase', id='dependencies', state='done')
     progress_event('phase', id='downloads', state='running')
     step('Downloading Online Components')
-    note(tr('Fetches the pinned KDE Rounded Corners source and verifies SHA-256'))
+    note(tr('Fetches pinned online components and verifies their checksums'))
     selected_downloads = _download_features(feat)
     if not _prepare_downloads(feat):
         progress_event("phase", id="downloads", state="failed")
@@ -1462,8 +1442,6 @@ def _finish_install(feat, keep_layout, options, previous) -> int:
         run_phase("theme_switch", "start_schedule")
         if not keep_layout and (feat.get("layout", True) or _layout_is_installed()):
             run_phase("layout", "verify_installed_dock" if feat.get("layout", True) else "verify_dock_glass")
-        if feat.get("acrylic_glass", True):
-            run_phase("acrylic_glass", "verify_active")
         progress_event("phase", id="verify", state="failed" if errors else "done")
     else:
         progress_event('phase', id='apply', state='skipped')

@@ -31,12 +31,8 @@ def icon_variants():
     yield "glass", "blue", "Glass"
 
 
-OVERLAYS = tuple(
-    f"MacTahoeLiquidKde-Icons-{name}-{mode}"
-    for _, _, name in icon_variants() for mode in ("Light", "Dark")
-) + tuple(f"MacTahoeLiquidKde-Icons-Glass-{color.title()}-{mode}"
-          for color in COLORS if color != "blue" for mode in ("Light", "Dark"))
-THEMES = (*BASE_THEMES, *OVERLAYS)
+OVERLAYS = ()
+THEMES = BASE_THEMES
 
 
 def parts(directory):

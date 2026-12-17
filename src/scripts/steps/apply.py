@@ -37,7 +37,6 @@ from theme_switch import (
     _theme_wallpaper_snapshot,
     _apply_lookandfeel_live,
     reconfigure_kwin_preserving_foreign_effects,
-    refresh_acrylic_glass,
 )
 
 # Cache files / dirs flushed during install + uninstall before Plasma reloads.
@@ -332,19 +331,23 @@ def _live_plasma_ready_quick() -> bool:
 def install() -> None:
     from installer_choices import selected
     choices = selected()
-    for choice, plugin in (("acrylic_glass", "liquidglassEnabled"),
-                           ("rounded_corners", "kwin4_effect_shapecornersEnabled")):
-        if choices and not choices[choice]:
+    for choice, plugin in (("rounded_corners", "kwin4_effect_shapecornersEnabled"),):
+        if choices and not choices.get(choice, True):
             if not kw_write("--file", "kwinrc", "--group", "Plugins", "--key", plugin, "false"):
                 fail("Could not disable the selected window effect")
                 return
-    if have("kwriteconfig6") and feat_enabled("FONTS"):
-        for key, val in _FONTS_INSTALL.items():
-            kw_write("--file", "kdeglobals", "--group", "General",
-                     "--key", key, val)
-        kw_write("--file", "kdeglobals", "--group", "WM",
-                 "--key", "activeFont", "SF Pro Display,11,-1,5,63,0,0,0,0,0")
-        ok(tr('Fonts installed'))
+    if have("kwriteconfig6"):
+        # Lite fork: keep KWin's native blur effect enabled for the theme.
+        if not kw_write("--file", "kwinrc", "--group", "Plugins",
+                        "--key", "blurEnabled", "true"):
+            warn(tr('Could not enable the native KWin blur effect'))
+        if feat_enabled("FONTS"):
+            for key, val in _FONTS_INSTALL.items():
+                kw_write("--file", "kdeglobals", "--group", "General",
+                         "--key", key, val)
+            kw_write("--file", "kdeglobals", "--group", "WM",
+                     "--key", "activeFont", "SF Pro Display,11,-1,5,63,0,0,0,0,0")
+            ok(tr('Fonts installed'))
 
     _flush_caches()
 
@@ -366,10 +369,6 @@ def install() -> None:
         warn(tr('Theme switcher missing or not executable ({switch}) — theme not live-applied', switch=switch))
 
     print(tr('  …  Reconfiguring KWin'), end="\r", flush=True)
-    if feat_enabled("ACRYLIC_GLASS"):
-        qdbus_call("org.kde.KWin", "/Effects",
-                   "org.kde.kwin.Effects.loadEffect", "liquidglass")
-        time.sleep(1)
     # The switcher already protects foreign effects during its own
     # reconfigure. Protect this install-tail reconfigure as well; otherwise a
     # compatible Rounded Corners effect could be restored and immediately
@@ -490,10 +489,6 @@ def restart_plasma() -> None:
         time.sleep(4)
         started = bool(replacement & _plasma_pids())
     if started:
-        # The install-time effect load preceded the new Plasma surfaces.
-        # Refresh their masks only after the replacement shell is running.
-        if feat_enabled("ACRYLIC_GLASS"):
-            refresh_acrylic_glass()
         ok(tr('Plasma restarted '))
     else:
         from theme_switch import record_plasma_event

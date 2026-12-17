@@ -121,18 +121,7 @@ def install() -> None:
 
 
 BUNDLED_NAMES = (
-    "MacPrism", "MacExuma", "MacTahoe-Custom", "MacGoldenGate",
-    "MacTahoe", "MacTahoe-Beach-Dawn", "MacTahoe-Beach-Day",
-    "MacTahoe-Beach-Dusk", "MacTahoe-Beach-Night",
-    "MacTahoe-Iridescence",
-    "MacBigSur-Iridescence",
-    "MacTahoe-Landscape-Morning", "MacTahoe-Landscape-Evening",
-    "MacTahoe-Landscape-Night",
-    "MacHeritage-Sequoia", "MacHeritage-Sequoia-Sunrise",
-    "MacHeritage-Sonoma", "MacHeritage-Sonoma-Horizon",
-    "MacHeritage-Ventura", "MacHeritage-Monterey", "MacHeritage-BigSur",
-    "MacAnime-CoastalRailway", "MacAnime-SnowLanterns", "MacAnime-RainyCrossing",
-    "MacAnime-AlpineMeadow", "MacAnime-MoonlitShrine",
+    "MacTahoe", "MacTahoe-Custom",
 )
 
 

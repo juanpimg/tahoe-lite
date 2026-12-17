@@ -750,29 +750,10 @@ def _read_portal_color_scheme() -> int | None:
 
 
 WALLPAPER_PAIRS = {
-    "exuma": ("MacExuma", "MacExuma"),
-    "prism": ("MacPrism", "MacPrism"),
-    "macos": ("MacHeritage-Monterey", "MacHeritage-Monterey"),
+    # Lite fork: only the bundled MacTahoe wallpaper pack is shipped.
     "tahoe": ("MacTahoe", "MacTahoe"),
-    "golden": ("MacGoldenGate", "MacGoldenGate"),
-    "landscape": ("MacTahoe-Landscape-Morning", "MacTahoe-Landscape-Night"),
-    "sonoma": ("MacHeritage-Sonoma", "MacHeritage-Sonoma"),
-    "big-sur": ("MacHeritage-BigSur", "MacHeritage-BigSur"),
-    "ventura": ("MacHeritage-Ventura", "MacHeritage-Ventura"),
-    "sequoia": ("MacHeritage-Sequoia", "MacHeritage-Sequoia"),
-    "iridescence": ("MacTahoe-Iridescence", "MacTahoe-Iridescence"),
-    "big-sur-iridescence": ("MacBigSur-Iridescence", "MacBigSur-Iridescence"),
-    "beach-dawn": ("MacTahoe-Beach-Dawn", "MacTahoe-Beach-Dawn"),
-    "beach-day": ("MacTahoe-Beach-Day", "MacTahoe-Beach-Day"),
-    "beach-night": ("MacTahoe-Beach-Night", "MacTahoe-Beach-Night"),
-    "landscape-evening": ("MacTahoe-Landscape-Evening", "MacTahoe-Landscape-Evening"),
-    "anime-coast": ("MacAnime-CoastalRailway", "MacAnime-CoastalRailway"),
-    "anime-village": ("MacAnime-SnowLanterns", "MacAnime-SnowLanterns"),
-    "anime-city": ("MacAnime-RainyCrossing", "MacAnime-RainyCrossing"),
-    "anime-meadow": ("MacAnime-AlpineMeadow", "MacAnime-AlpineMeadow"),
-    "anime-moon": ("MacAnime-MoonlitShrine", "MacAnime-MoonlitShrine"),
 }
-LEGACY_WALLPAPER_PACKAGES = {"MacHeritage-Sonoma-Horizon": "sonoma"}
+LEGACY_WALLPAPER_PACKAGES = {}
 
 
 def _selected_wallpaper() -> str | None:
@@ -1693,6 +1674,9 @@ def write_kde_theme_config(
          "golden-gate" if default_wallpaper() == "MacGoldenGate" else "tahoe"),
         ("kcminputrc", "Mouse", "cursorTheme", cursor),
         ("plasmarc", "Theme", "name", plasma),
+        # Lite fork: use KWin's native blur effect instead of the removed
+        # custom glass effect, and keep it enabled on every theme transition.
+        ("kwinrc", "Plugins", "blurEnabled", "true"),
     )
     for file, group, key, value in fixed:
         if not _kwrite("--file", file, "--group", group,
@@ -1733,11 +1717,11 @@ _LAF_APPLY_ATTEMPTS = 3
 _LAF_APPLY_FIRST_WAIT_SECONDS = 2
 _LAF_APPLY_RETRY_SLEEP_SECONDS = 6
 
-# Our own KWin effects: we manage these on purpose, so they're never treated
-# as user effects to watch over. Everything else the user enabled in [Plugins]
-# is a third-party effect we must not silently break.
+# Keys under kwinrc [Plugins] that belong to this theme and must not be
+# treated as user effects to watch over. Native blur is intentionally not
+# listed here: it is KWin's standard effect, enabled below via blurEnabled=true,
+# and restored after reconfigure like any other enabled effect.
 _OWN_KWIN_EFFECT_KEYS = frozenset({
-    "liquidglassEnabled", "glassEnabled", "blurEnabled",
     "mttkde-dock-follows-screenEnabled",  # KWin script sharing the Plugins group.
 })
 
@@ -1872,59 +1856,17 @@ def reconfigure_kwin_preserving_foreign_effects() -> list[str]:
     foreign_effects = _snapshot_foreign_effects()
     _qdbus("org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
     missing = _restore_or_warn_foreign_effects(foreign_effects)
-    _restore_own_compiled_effects()
     return missing
 
 
-# Our own compiled effects are just as exposed to the reconfigure ABI-drop
-# risk documented on _snapshot_foreign_effects as any third-party one --
-# being "ours" doesn't make the .so any less likely to fall out of KWin's
-# loaded-effect list. apply.py's install() reloads liquidglass once at
-# install time, but every routine light/dark switch reconfigures KWin too
-# (see above), so this path needs the same protection or the effect can go
-# dark until the next ./install.
-_OWN_COMPILED_EFFECTS = ("liquidglass",)
-
-
 def refresh_acrylic_glass() -> None:
-    """Recreate enabled glass after Plasma has replaced its popup surfaces.
+    """Compatibility no-op for the lite fork.
 
-    Reconfigure alone can leave stale popup geometry after an appearance
-    transition, observed on a 150% desktop. Reloading rebuilds the surface
-    subscriptions and masks without changing the user's radius settings.
+    This fork no longer ships a custom compiled glass effect. Native KWin blur
+    is controlled through kwinrc [Plugins] blurEnabled=true and does not need a
+    manual effect reload after Plasma restarts.
     """
-    _restore_own_compiled_effects(refresh=True)
-
-
-def _restore_own_compiled_effects(*, refresh: bool = False) -> None:
-    plugins = _parse_ini(_kwinrc_path()).get("Plugins", {})
-    enabled = [
-        effect for effect in _OWN_COMPILED_EFFECTS
-        if plugins.get(f"{effect}Enabled", "").strip().lower() == "true"
-    ]
-    if not enabled:
-        return
-    loaded = _kwin_loaded_effects()
-    if loaded is None:
-        return
-    for effect in enabled:
-        if _effect_is_loaded(effect, loaded):
-            if not refresh:
-                continue
-            _qdbus("org.kde.KWin", "/Effects",
-                   "org.kde.kwin.Effects.unloadEffect", effect)
-        _qdbus("org.kde.KWin", "/Effects",
-               "org.kde.kwin.Effects.loadEffect", effect)
-        for attempt in range(3):
-            time.sleep(1)
-            refreshed = _kwin_loaded_effects()
-            if refreshed is not None and _effect_is_loaded(effect, refreshed):
-                break
-        else:
-            print(
-                tr("theme apply: your KWin effect '{effect}' is enabled but KWin could not load it after the theme switch. Rebuild/reinstall the effect for the current KWin if it remains absent.", effect=effect),
-                file=sys.stderr,
-            )
+    return
 
 
 def _apply_lookandfeel_live(laf: str) -> bool:
@@ -2135,7 +2077,6 @@ def _apply_unlocked(mode: str, context: str = "user") -> bool:
     # After KWin re-scans effects, restore a user's third-party effects and
     # warn if one still cannot load (best-effort when KWin is unavailable).
     _restore_or_warn_foreign_effects(foreign_effects)
-    _restore_own_compiled_effects()
     return config_ok
 
 

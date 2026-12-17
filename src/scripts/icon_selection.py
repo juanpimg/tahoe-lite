@@ -22,6 +22,10 @@ def shared(root):
 
 
 def select(root, color):
+    # Lite ships only the two base themes, so there are no overlays to recolor.
+    if not all((root / f"{BASE}-Glass-{mode}" / "paint-files.json").is_file()
+               for mode in ("Light", "Dark")):
+        return
     paint = ICON_PAINT_IDS[color]
     offset = len(ICON_PAINT_PREFIX)
     changed = []

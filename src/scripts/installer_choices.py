@@ -161,14 +161,14 @@ def save_spotlight(enabled: bool) -> bool:
 def defaults() -> dict:
     edition = "golden" if edition_name() == "MacGoldenGate" else "tahoe"
     return dict(
-        finder_opaque=True, material_blend={}, always_show_spotlight=always_show_spotlight(), appearance="auto", appearance_explicit=True, icons="regular", icon_appearance="auto", color="blue", wallpaper=edition,
+        finder_opaque=True, material_blend={}, always_show_spotlight=always_show_spotlight(), appearance="dark", appearance_explicit=True, icons="regular", icon_appearance="auto", color="blue", wallpaper=edition,
         wallpaper_explicit=True, wallpaper_path="", launcher="tahoe", panel=True, dock=True, reset_layout=True,
-        backdrop_blur_mix=True, acrylic_glass=True, rounded_corners=True, shadows="medium", fonts=True,
-        firefox=True, firefox_swipe=False,
+        backdrop_blur_mix=False, acrylic_glass=False, rounded_corners=False, shadows="medium", fonts=True,
+        firefox=False, firefox_swipe=False,
         window_controls="glassy" if edition == "golden" else "flat", button_position="left",
-        files="nautilus", nautilus_bookmarks=True, plymouth=True, boot_icon="apple", glass_style="normal",
+        files="keep", nautilus_bookmarks=False, plymouth=False, boot_icon="apple", glass_style="normal",
         oled_care=False, oled_interval=5, oled_max_shift=8,
-        desktop_widgets=True, widget_dimming=widget_dimming(), desktop_widget_selection=["calendar", "clock-analog", "photos"],
+        desktop_widgets=False, widget_dimming=widget_dimming(), desktop_widget_selection=["calendar", "clock-analog", "photos"],
         install_settings=True, liquid_menu_settings=liquid_menu_settings(), **top_bar_preferences(),
         dock_show_recents=dock_recents_enabled(), dock_visibility=dock_visibility(), dock_scale="auto", dock_scale_explicit=False,
         launcher_scale="auto", dock_appearance="auto", dock_apps=[], dock_apps_source="native", dock_add_flathub=False,
@@ -214,8 +214,8 @@ def validate(value: object) -> dict:
         raise ValueError("Invalid wallpaper path")
     if result["wallpaper"] == "custom" and not os.path.isabs(path):
         raise ValueError("Choose a wallpaper file")
-    # Older wizard profiles could disable these built-in effects.
-    result.update(acrylic_glass=True, rounded_corners=True, backdrop_blur_mix=True)
+    # Lite profile keeps the optional glass effects disabled, including for older profiles.
+    result.update(acrylic_glass=False, rounded_corners=False, backdrop_blur_mix=False)
     if not result["firefox"]:
         result["firefox_swipe"] = False
     result["icon_appearance"] = icon_appearance(result)
@@ -283,7 +283,7 @@ def features(choices: dict, baseline: dict, *, existing_install: bool = False) -
                 "plymouth", "oled_care", "oled_interval", "oled_max_shift"):
         result[key] = choices[key]
     result.update(
-        clipboard=choices["launcher"] != "keep",
+        clipboard=False,
         _personalization_library=True,
         theme_mode=choices["appearance"], icons=choices["icons"] != "keep",
         wallpapers=choices["wallpaper"] != "keep",
