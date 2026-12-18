@@ -72,6 +72,7 @@ Item {
 	}
 
  	LauncherIcon {
+ 	    ink: main.textColor
 		applicationIcon: true
 		id: appicon
 		animated: false

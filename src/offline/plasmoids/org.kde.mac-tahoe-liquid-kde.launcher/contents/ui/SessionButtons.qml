@@ -65,8 +65,8 @@ Item {
         // Make it look pressed while the menu is open
         down: contextMenu.status === PlasmaExtras.Menu.Open || pressed
         
-        Kirigami.Theme.textColor: "white"
-        icon.color: "white"
+        Kirigami.Theme.textColor: main.textColor
+        icon.color: main.textColor
         icon.name: "system-shutdown-symbolic"
 
         background: Rectangle {

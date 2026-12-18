@@ -62,6 +62,7 @@ FocusScope {
         function onBrowserVisibleChanged() { searchList.updateResults(); }
     }
     SearchEmptyState {
+        ink: main.textColor
         anchors.fill: searchList.currentView
         visible: !searchList.currentView.count && !matches.searchPending
     }

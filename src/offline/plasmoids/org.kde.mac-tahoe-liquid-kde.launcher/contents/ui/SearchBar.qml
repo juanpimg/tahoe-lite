@@ -31,6 +31,7 @@ RowLayout {
     SectionBackButton {
         id: searchIcon
         enabled: main.canGoBack
+        foregroundColor: searchFieldBar.textColor
         iconOpacity: main.clipboardMode ? 0.68 : 1
         Layout.rightMargin: 0
         Layout.preferredWidth: 25
@@ -100,6 +101,7 @@ RowLayout {
 
     MenuButton {
         id: menuButton
+        foregroundColor: searchFieldBar.textColor
         Layout.alignment: Qt.AlignVCenter
     }
 }

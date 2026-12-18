@@ -68,6 +68,7 @@ T.ItemDelegate {
 		id: row
 		spacing: 8
 		LauncherIcon {
+		    ink: main.textColor
 			applicationIcon: true
 			id: icon
 			implicitWidth: compact ? Kirigami.Units.iconSizes.smallMedium : Kirigami.Units.iconSizes.medium

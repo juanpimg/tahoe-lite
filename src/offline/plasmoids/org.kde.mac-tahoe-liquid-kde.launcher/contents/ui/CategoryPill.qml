@@ -12,8 +12,8 @@ Controls.AbstractButton {
     property bool selected: false
     property color textInk: "#f7f7f8"
     readonly property alias labelItem: label
-    readonly property color baseFill: Qt.rgba(1, 1, 1, selected ? 0.16 : 0.06)
-    readonly property color feedbackFill: Qt.rgba(1, 1, 1, feedback.opacity)
+    readonly property color baseFill: Qt.rgba(textInk.r, textInk.g, textInk.b, selected ? 0.14 : 0.05)
+    readonly property color feedbackFill: Qt.rgba(textInk.r, textInk.g, textInk.b, feedback.opacity)
     implicitWidth: Math.ceil(label.implicitWidth) + 2 * horizontalPadding
     implicitHeight: kicker.categoryHeight
     leftInset: 0
@@ -38,13 +38,13 @@ Controls.AbstractButton {
         radius: Math.min(height / 2, 8)
         color: pill.baseFill
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, pill.visualFocus ? 0.5 : pill.selected ? 0.18 : 0.08)
+        border.color: Qt.rgba(pill.textInk.r, pill.textInk.g, pill.textInk.b, pill.visualFocus ? 0.5 : pill.selected ? 0.22 : 0.12)
 
         Rectangle {
             id: feedback
             anchors.fill: parent
             radius: parent.radius
-            color: "white"
+            color: pill.textInk
             opacity: pill.down ? 0.14 : pill.hovered ? 0.08 : 0
             Behavior on opacity { NumberAnimation { duration: 100 } }
         }

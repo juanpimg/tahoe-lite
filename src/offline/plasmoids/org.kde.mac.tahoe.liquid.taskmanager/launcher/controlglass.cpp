@@ -137,7 +137,13 @@ void PopupBackdrop::prepareOpening()
     if (auto *dialog = qobject_cast<PlasmaQuick::Dialog *>(m_window.data()); dialog && dialog->mainItem()) {
         const QSize size = dialog->mainItem()->size().toSize();
         auto *anchor = dialog->visualParent();
-        frame = QRect(dialog->popupPosition(anchor, size), size);
+        if (!anchor && (m_window->x() != 0 || m_window->y() != 0)) {
+            // Dialogs that position themselves (Spotlight) keep their own x/y.
+            frame = QRect(m_window->x(), m_window->y(),
+                          qMax(size.width(), m_window->width()), qMax(size.height(), m_window->height()));
+        } else {
+            frame = QRect(dialog->popupPosition(anchor, size), size);
+        }
         // popupPosition uses the applet's edge. The compositor also reserves
         // the containing panel's padding when placing the actual window.
         if (anchor && anchor->window() && anchor->window()->screen()) {

@@ -141,6 +141,7 @@ Item {
         MenuButton {
             id: browserMenu
             anchors.centerIn: parent
+            foregroundColor: kicker.spotlightWindow?.visible ? kicker.spotlightWindow.ink : main.textColor
             showClipboardTools: kicker.spotlightWindow?.browsing === true && main.clipboardMode
         }
     }
@@ -209,7 +210,18 @@ Item {
         return Tahoe.AdaptiveContrast.resolve(appBackdrop, item, fallback, appMaterialFill,
             field ? "launcher.search" : "launcher.label", field ?? item, root.contentItem, fallback, sampleX, textWidth, overlay, null, -1, field || detached ? null : main.scrollingContent);
     }
-	readonly property color textColor: "#f7f7f8"
+	readonly property color inkFallback: "#f7f7f8"
+	readonly property color textColor: adaptiveTextColor()
+	function adaptiveTextColor() {
+		const fallback = main.inkFallback;
+		if (typeof appBackdrop === "undefined" || !appBackdrop || !root.browserVisible || !root.glassSettings.dynamicTinting) return fallback;
+		appBackdrop.backdropRevision;
+		root.glassSettings.inkRevision;
+		const profile = root.glassSettings.contrastProfiles["launcher.label"];
+		if (!profile || !(main.width > 0) || !(main.height > 0)) return fallback;
+		const bounds = main.mapToItem(null, 0, 0, main.width, main.height);
+		return appBackdrop.surfaceForeground(main, bounds, fallback, fallback, appMaterialFill, profile, null, Qt.rgba(0, 0, 0, 0), -1);
+	}
 	readonly property string textFont: smartSurface ? "SF Pro Text" : Kirigami.Theme.defaultFont.family
 	readonly property real textSize: Kirigami.Theme.defaultFont.pointSize
 	readonly property real appTextSize: textSize

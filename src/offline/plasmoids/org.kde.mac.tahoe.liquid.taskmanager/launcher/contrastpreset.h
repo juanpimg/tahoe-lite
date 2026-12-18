@@ -23,7 +23,7 @@ inline double darkeningStrength(const QJsonObject &profile)
 
 inline QJsonObject defaults()
 {
-    const auto entry = [](QString scope, int samples, QString correction = u"shift"_s) {
+    const auto entry = [](QString scope, int samples, QString correction = u"flip"_s) {
         return QJsonObject{{u"tintTarget"_s, u"text"_s}, {u"scope"_s, scope}, {u"correction"_s, correction}, {u"sampleCount"_s, samples},
                            {u"maxChannelShift255"_s, 112}, {u"targetSeparationLstar"_s, 33}};
     };
@@ -33,7 +33,7 @@ inline QJsonObject defaults()
     auto statusLine = lineFlip;
     statusLine.insert(u"range"_s, 0.25);
     const auto tileFlip = entry(u"bubble"_s, 15, u"flip"_s);
-    auto glass = entry(u"component"_s, 4);
+    auto glass = entry(u"component"_s, 4, u"shift"_s);
     glass.insert(u"tintTarget"_s, u"surface"_s);
     glass.insert(u"darkeningStrength"_s, defaultDarkeningStrength);
     glass.insert(u"targetSeparationLstar"_s, 28);

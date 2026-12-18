@@ -16,7 +16,7 @@ Item {
 
     readonly property bool menuOpen: tahoeMenu.visible
     property bool showClipboardTools: main.clipboardMode
-    readonly property color foregroundColor: "white"
+    property color foregroundColor: "white"
 
     implicitWidth: button.width + (clearButton.visible ? clearButton.width + 4 : 0)
     implicitHeight: button.height

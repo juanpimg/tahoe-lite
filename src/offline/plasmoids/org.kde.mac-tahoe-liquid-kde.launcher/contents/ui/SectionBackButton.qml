@@ -12,6 +12,7 @@ Controls.AbstractButton {
     id: button
     required property url source
     property real iconOpacity: 1
+    property color foregroundColor: "white"
     property real arrowOpacity: enabled && (hovered || visualFocus) ? 1 : 0
     Behavior on arrowOpacity { enabled: button.enabled; NumberAnimation { duration: 140; easing.type: Easing.InOutSine } }
     hoverEnabled: true
@@ -28,14 +29,14 @@ Controls.AbstractButton {
         ControlsImpl.IconImage {
             anchors.fill: parent
             source: button.source
-            color: "white"
+            color: button.foregroundColor
             opacity: (1 - button.arrowOpacity) * button.iconOpacity
         }
         ControlsImpl.IconImage {
             anchors.centerIn: parent
             width: parent.width; height: parent.height
             name: Qt.application.layoutDirection === Qt.RightToLeft ? "go-next-symbolic" : "go-previous-symbolic"
-            color: "white"
+            color: button.foregroundColor
             opacity: button.arrowOpacity
         }
     }

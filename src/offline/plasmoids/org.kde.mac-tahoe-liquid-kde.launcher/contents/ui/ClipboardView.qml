@@ -107,6 +107,7 @@ FocusScope {
                 id: entryPreview
                 Item {
                     LauncherIcon {
+                        ink: main.textColor
                         anchors.fill: parent
                         source: row.modelData.kind === "image" ? "image-x-generic" : "text-plain"
                         visible: thumbnail.status !== Image.Ready
@@ -214,6 +215,7 @@ FocusScope {
         }
     }
     SearchEmptyState {
+        ink: main.textColor
         id: noResults
         anchors.fill: list
         visible: !view.entries.length && main.clipboard.available && !main.clipboard.error

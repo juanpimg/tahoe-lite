@@ -11,6 +11,7 @@ import org.kde.kirigami as Kirigami
 Kirigami.Icon {
     id: icon
     property bool applicationIcon: false
+    property color ink: "white"
     Binding {
         target: icon
         property: "fallback"
@@ -52,8 +53,9 @@ Kirigami.Icon {
         }
     }
 
-    color: applicationIcon ? Kirigami.Theme.textColor : "white"
-    isMask: !applicationIcon && (GraphicsInfo.api === GraphicsInfo.Software || String(source).endsWith("-symbolic"))
+    readonly property bool lightInk: (ink.r * 0.2126 + ink.g * 0.7152 + ink.b * 0.0722) > 0.5
+    color: applicationIcon ? Kirigami.Theme.textColor : ink
+    isMask: !applicationIcon && (!lightInk || GraphicsInfo.api === GraphicsInfo.Software || String(source).endsWith("-symbolic"))
     layer.enabled: !applicationIcon && !isMask
     layer.effect: WhiteInk {}
 }

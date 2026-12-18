@@ -10,6 +10,7 @@ import org.kde.kirigami as Kirigami
 Item {
     id: cursor
     required property TextInput field
+    property color ink: "white"
 
     width: 2
     readonly property int flashTime: Qt.styleHints.cursorFlashTime
@@ -53,7 +54,7 @@ Item {
         }
         Rectangle {
             anchors.fill: parent
-            color: "white"
+            color: cursor.ink
             radius: width / 2
         }
     }

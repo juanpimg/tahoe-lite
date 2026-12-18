@@ -50,7 +50,29 @@ PlasmaCore.Dialog {
     readonly property rect workArea: kicker.workArea
     readonly property bool dark: field.Kirigami.Theme.backgroundColor.hslLightness < 0.5
     readonly property string textFamily: smartSearch ? "SF Pro Text" : Qt.application.font.family
-    readonly property color ink: "#f7f7f8"
+    readonly property color inkFallback: "#f7f7f8"
+    readonly property color ink: adaptiveInk()
+    readonly property color inkSoft: Qt.rgba(ink.r, ink.g, ink.b, 0.62)
+    readonly property color glassRim: Qt.rgba(ink.r, ink.g, ink.b, 0.18)
+    readonly property color glassRimHover: Qt.rgba(ink.r, ink.g, ink.b, 0.36)
+    readonly property color rowHighlight: Qt.rgba(ink.r, ink.g, ink.b, 0.10)
+    readonly property color rowHighlightStrong: Qt.rgba(ink.r, ink.g, ink.b, 0.18)
+    readonly property color dividerLine: Qt.rgba(ink.r, ink.g, ink.b, 0.18)
+    function adaptiveInk() {
+        const fallback = popup.inkFallback;
+        if (typeof glass === "undefined" || !glass || typeof field === "undefined" || !field
+            || typeof canvas === "undefined" || !canvas || !appsOptics || !popup.visible
+            || !appsOptics.dynamicTinting) return fallback;
+        glass.backdropRevision;
+        appsOptics.inkRevision;
+        const w = field.width, h = field.height;
+        if (!(w > 0) || !(h > 0)) return fallback;
+        const profile = appsOptics.contrastProfiles["launcher.label"];
+        if (!profile) return fallback;
+        const bounds = field.mapToItem(null, 0, 0, w, h);
+        return glass.surfaceForeground(canvas, bounds, fallback, fallback, field.fill,
+            profile, null, Qt.rgba(0, 0, 0, 0), -1);
+    }
     readonly property var modes: [i18n("Applications"), i18n("Files"), i18n("Actions"), i18n("Clipboard")]
     readonly property var icons: [Qt.resolvedUrl("icons/AppsIcon.svg"), Qt.resolvedUrl("icons/files.svg"),
                                   Qt.resolvedUrl(smartSearch ? "icons/actions.svg" : "icons/classic-actions.svg"), Qt.resolvedUrl("icons/ClipboardIcon.svg")]
@@ -169,6 +191,7 @@ PlasmaCore.Dialog {
         input.clear();
         choosing = false;
         position();
+        glass.prepareOpening();
         visible = true;
         requestActivate();
         Qt.callLater(() => { position(); input.forceActiveFocus(); });
@@ -298,7 +321,7 @@ PlasmaCore.Dialog {
             readonly property bool circularCorners: capsule || popup.smartSearch
             readonly property real power: popup.smartSearch ? 2.35 : 3.3
             property bool hovered: false
-            property color rim: hovered ? "#58ffffff" : "#30ffffff"
+            property color rim: hovered ? popup.glassRimHover : popup.glassRim
             property Native.GlassSettings material: popup.appsOptics
             readonly property real savedOpacity: popup.dark ? material.darkOpacity : material.lightOpacity
             readonly property color fill: LauncherGlass.base(savedOpacity)
@@ -388,7 +411,7 @@ PlasmaCore.Dialog {
                         width: 4; height: width; radius: width / 2
                         x: 10 + 9 * Math.cos(index * Math.PI / 4)
                         y: 10 + 9 * Math.sin(index * Math.PI / 4)
-                        color: "white"; opacity: (index + 1) / 8
+                        color: popup.ink; opacity: (index + 1) / 8
                     }
                 }
             }
@@ -413,7 +436,7 @@ PlasmaCore.Dialog {
                 opacity: popup.chooserProgress
                 hovered: pointer.containsMouse
                 rim: popup.modeIndex === index ? field.Kirigami.Theme.highlightColor
-                    : hovered ? "#58ffffff" : "#30ffffff"
+                    : hovered ? popup.glassRimHover : popup.glassRim
                 rimWidth: popup.modeIndex === index ? 2 : 1
                 ControlsImpl.IconImage {
                     anchors.centerIn: parent
@@ -424,7 +447,7 @@ PlasmaCore.Dialog {
                     // The canvas supplies the launcher scale. Rasterize once at its final resolution.
                     sourceSize.height: Math.ceil(height * popup.uiScale)
                     source: popup.icons[button.index]
-                    color: "white"
+                    color: popup.ink
                 }
                 MouseArea {
                     id: pointer
@@ -477,7 +500,7 @@ PlasmaCore.Dialog {
             Rectangle {
                 visible: popup.conversation
                 anchors.fill: parent; radius: height / 2; antialiasing: true
-                color: "#24000000"; border.color: "#50ffffff"
+                color: Qt.rgba(popup.ink.r, popup.ink.g, popup.ink.b, 0.08); border.color: popup.glassRimHover
                 border.width: 0.5; border.pixelAligned: false
             }
             SectionBackButton {
@@ -492,6 +515,7 @@ PlasmaCore.Dialog {
                 readonly property bool magnifier: !popup.browsing && popup.scope === Native.SpotlightModel.Everywhere
                 width: magnifier ? 28 : !popup.smartSearch && popup.scope === Native.SpotlightModel.Actions ? 32 : 29
                 height: width
+                foregroundColor: popup.ink
                 source: magnifier ? Qt.resolvedUrl("../../../org.kde.mac-tahoe-liquid-kde.controlcenter/contents/ui/symbols/mttkde-control-search.svg")
                         : popup.browsing ? popup.icons[kicker.appsWindow.clipboardMode ? 3 : 0]
                         : popup.scope === Native.SpotlightModel.Files ? popup.icons[1] : popup.icons[2]
@@ -506,12 +530,12 @@ PlasmaCore.Dialog {
                 topPadding: 0; bottomPadding: 0
                 background: null
                 color: popup.ink
-                placeholderTextColor: "#dadddf"
+                placeholderTextColor: popup.inkSoft
                 placeholderText: popup.browsing && kicker.appsWindow.clipboardMode ? popup.modes[3] : popup.chat ? i18n("Ask a follow-up")
                     : popup.scope === Native.SpotlightModel.Files ? popup.modes[1]
                     : popup.scope === Native.SpotlightModel.Actions ? popup.modes[2]
                     : popup.smartSearch ? i18n("Search or Ask") : i18n("Spotlight Search")
-                Component { id: illuminatedCaret; SearchCursor { field: input } }
+                Component { id: illuminatedCaret; SearchCursor { field: input; ink: popup.ink } }
                 Binding { target: input; property: "cursorDelegate"; when: popup.smartSearch; value: illuminatedCaret }
                 font.family: popup.smartSearch ? popup.textFamily : "SF Pro Display"
                 font.pixelSize: popup.conversation ? 15 : popup.smartSearch ? 18 : 25
@@ -576,7 +600,7 @@ PlasmaCore.Dialog {
                 anchors.verticalCenter: parent.verticalCenter
                 width: popup.conversation ? 22 : 28; height: width
                 name: input.text ? "go-up-symbolic" : "audio-input-microphone-symbolic"
-                color: "white"; opacity: popup.pageReveal.progress * (askPointer.hovered ? 1 : .85)
+                color: popup.ink; opacity: popup.pageReveal.progress * (askPointer.hovered ? 1 : .85)
                 HoverHandler { id: askPointer }
                 TapHandler {
                     onTapped: {
@@ -614,7 +638,7 @@ PlasmaCore.Dialog {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 24; height: width
                         source: Qt.resolvedUrl("icons/conversation.svg")
-                        color: "white"
+                        color: popup.ink
                     }
                     Column {
                         x: 49; width: parent.width - x; anchors.verticalCenter: parent.verticalCenter
@@ -637,7 +661,7 @@ PlasmaCore.Dialog {
                     rightInset: 0
                     leftPadding: 20
                     rightPadding: 58
-                    background: Rectangle { radius: 10; color: popup.modeIndex === index ? "#28ffffff" : "transparent" }
+                    background: Rectangle { radius: 10; color: popup.modeIndex === index ? popup.rowHighlightStrong : "transparent" }
                     contentItem: Row {
                         spacing: 21
                         Item {
@@ -645,12 +669,12 @@ PlasmaCore.Dialog {
                             ControlsImpl.IconImage {
                                 anchors.centerIn: parent
                                 width: index === 0 ? 36 : 27; height: width
-                                source: popup.icons[index]; color: "white"
+                                source: popup.icons[index]; color: popup.ink
                             }
                         }
                         SearchLabel { width: Math.max(0, parent.width - 53); text: modelData; color: popup.ink; height: parent.height; font.pixelSize: 16; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
                     }
-                    SearchLabel { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter; color: "#bbbcc0"; text: "⌘" + (index + 1) }
+                    SearchLabel { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter; color: popup.inkSoft; text: "⌘" + (index + 1) }
                     onClicked: popup.choose(index)
                 }
             }
@@ -689,7 +713,7 @@ PlasmaCore.Dialog {
             background: Rectangle {
                 radius: 9
                 color: (list.keyboardSelection ? tile.marked : tile.hovered)
-                    ? "#38ffffff" : "transparent"
+                    ? popup.rowHighlightStrong : "transparent"
             }
             contentItem: LauncherGridTileContent {
                 smartSurface: popup.smartSearch
@@ -699,6 +723,7 @@ PlasmaCore.Dialog {
                 preview: Item {
                     Native.FilePreview { id: thumbnail; anchors.fill: parent; source: tile.fileUrl }
                     LauncherIcon {
+                        ink: popup.ink
                         anchors.fill: parent
                         visible: !thumbnail.ready
                         applicationIcon: popup.actionResults
@@ -749,7 +774,7 @@ PlasmaCore.Dialog {
                         }
                     }
                 }
-                Rectangle { visible: parent.suggestions.length > 0; width: parent.width; height: 1; color: "#30ffffff" }
+                Rectangle { visible: parent.suggestions.length > 0; width: parent.width; height: 1; color: popup.dividerLine }
                 SearchLabel {
                     height: files.headingHeight
                     visible: popup.browsingFiles
@@ -776,7 +801,7 @@ PlasmaCore.Dialog {
             y: popup.barHeight + (body.visible ? popup.gap + popup.bodyHeight : 0) + topGap; width: 150; height: 43
             hoverEnabled: true
             background: GlassPane { capsule: true; hovered: showResults.hovered }
-            contentItem: SearchLabel { text: i18n("Show Results"); color: "#eeeeef"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+            contentItem: SearchLabel { text: i18n("Show Results"); color: popup.ink; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
             onClicked: { popup.showAllMatches = true; input.forceActiveFocus(); }
         }
         Controls.AbstractButton {
@@ -787,7 +812,7 @@ PlasmaCore.Dialog {
             x: kicker.categorySideInset; y: body.y; width: canvas.width - 2 * x; height: body.height
             visible: popup.inlineAnswer
             hoverEnabled: true
-            background: Rectangle { radius: 12; color: calculation.hovered ? "#38ffffff" : "#26ffffff" }
+            background: Rectangle { radius: 12; color: calculation.hovered ? popup.rowHighlightStrong : popup.rowHighlight }
             contentItem: Column {
                 leftPadding: 12; topPadding: 4
                 SearchLabel { text: input.text + " ="; color: popup.ink; opacity: .65; font.pixelSize: 11 }
@@ -832,10 +857,11 @@ PlasmaCore.Dialog {
                 height: classicCalculation ? (index === 0 ? 64 : 56) : 42
                 hoverEnabled: true
                 onHoveredChanged: if (hovered) list.currentIndex = row.index
-                background: Rectangle { radius: 9; color: row.ListView.isCurrentItem ? "#38ffffff" : "transparent" }
+                background: Rectangle { radius: 9; color: row.ListView.isCurrentItem ? popup.rowHighlightStrong : "transparent" }
                 contentItem: Row {
                     spacing: 12
                     LauncherIcon {
+                        ink: popup.ink
                         width: 26
                         height: parent.height
                         source: row.decoration
@@ -870,8 +896,8 @@ PlasmaCore.Dialog {
             visible: popup.conversation
             x: 16; y: 16; width: 32; height: width
             Accessible.name: i18n("Close")
-            background: Rectangle { radius: width / 2; color: closeChat.hovered || closeChat.visualFocus ? "#42ffffff" : "#24ffffff" }
-            contentItem: ControlsImpl.IconImage { name: "window-close-symbolic"; color: "white"; sourceSize: Qt.size(16, 16); fillMode: Image.Pad }
+            background: Rectangle { radius: width / 2; color: closeChat.hovered || closeChat.visualFocus ? popup.rowHighlightStrong : popup.rowHighlight }
+            contentItem: ControlsImpl.IconImage { name: "window-close-symbolic"; color: popup.ink; sourceSize: Qt.size(16, 16); fillMode: Image.Pad }
             onClicked: popup.visible = false
         }
         SearchLabel {
@@ -883,7 +909,7 @@ PlasmaCore.Dialog {
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: 13
             text: popup.question; textFormat: Text.PlainText; elide: Text.ElideRight
-            color: "#c9c9cc"
+            color: popup.inkSoft
         }
         Controls.ScrollView {
             parent: pageContents
@@ -927,7 +953,7 @@ PlasmaCore.Dialog {
                     background: Rectangle {
                         radius: Math.min(10, height / 2)
                         antialiasing: true
-                        color: assistanceSettings.down ? "#48ffffff" : assistanceSettings.hovered ? "#38ffffff" : "#24ffffff"
+                        color: assistanceSettings.down || assistanceSettings.hovered ? popup.rowHighlightStrong : popup.rowHighlight
                         border.width: assistanceSettings.visualFocus ? 1 : 0
                         border.color: popup.ink
                     }
