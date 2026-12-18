@@ -8,10 +8,17 @@
 // Copyright (C) 2026 Lester Cordero Murillo
 #include "../plasmoids/org.kde.mac.tahoe.liquid.taskmanager/launcher/glassink.h"
 #include <QApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusArgument>
+#include <QDBusUnixFileDescriptor>
+#include <QGuiApplication>
+#include <QHash>
 #include <QMenu>
 #include <QPainter>
 #include <QPainterPath>
 #include <QProxyStyle>
+#include <QScreen>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStyleFactory>
@@ -20,7 +27,11 @@
 #include <QWindow>
 #include <KWindowEffects>
 #include <exiv2/xmp_exiv2.hpp>
+#include <cerrno>
 #include <cmath>
+#include <fcntl.h>
+#include <thread>
+#include <unistd.h>
 
 namespace {
 void initializeWallpaperMetadata()
@@ -60,6 +71,129 @@ QPainterPath contour(const QRectF &rect)
     return path;
 }
 
+// Tahoe Lite samples the screen behind a menu through KWin's public
+// ScreenShot2 API, so menus can keep their translucent blur glass while their
+// tint and label ink adapt to light and dark backgrounds without the removed
+// Liquid Glass compositor effect.
+struct BackdropTone {
+    bool valid = false;
+    bool light = false;
+};
+
+struct ToneEntry {
+    QRect rect;
+    BackdropTone tone;
+};
+
+QHash<const QWidget *, ToneEntry> &toneCache()
+{
+    static QHash<const QWidget *, ToneEntry> cache;
+    return cache;
+}
+
+BackdropTone probeTone(const QRect &globalRect)
+{
+    BackdropTone result;
+    if (globalRect.isEmpty()) return result;
+    QRect rect = globalRect;
+    if (QScreen *screen = QGuiApplication::screenAt(globalRect.center()))
+        rect = rect.intersected(screen->geometry());
+    else if (QScreen *primary = QGuiApplication::primaryScreen())
+        rect = rect.intersected(primary->geometry());
+    if (rect.isEmpty()) return result;
+
+    int fds[2];
+    if (::pipe(fds) != 0) return result;
+    ::fcntl(fds[0], F_SETFD, FD_CLOEXEC);
+    ::fcntl(fds[1], F_SETFD, FD_CLOEXEC);
+    QByteArray raw;
+    std::thread reader([fd = fds[0], &raw] {
+        char buffer[65536];
+        for (;;) {
+            const ssize_t n = ::read(fd, buffer, sizeof(buffer));
+            if (n > 0) raw.append(buffer, int(n));
+            else if (n < 0 && errno == EINTR) continue;
+            else break;
+        }
+        ::close(fd);
+    });
+    QDBusMessage reply;
+    {
+        QDBusMessage message = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.KWin"), QStringLiteral("/org/kde/KWin/ScreenShot2"),
+            QStringLiteral("org.kde.KWin.ScreenShot2"), QStringLiteral("CaptureArea"));
+        QVariantMap options;
+        options.insert(QStringLiteral("native-resolution"), false);
+        options.insert(QStringLiteral("include-cursor"), false);
+        QDBusUnixFileDescriptor descriptor(fds[1]);
+        message << rect.x() << rect.y() << uint(rect.width()) << uint(rect.height())
+                << options << QVariant::fromValue(descriptor);
+        ::close(fds[1]);
+        reply = QDBusConnection::sessionBus().call(message, QDBus::Block, 1200);
+    }
+    reader.join();
+    if (reply.type() != QDBusMessage::ReplyMessage) return result;
+    const QVariantMap meta = qdbus_cast<QVariantMap>(reply.arguments().value(0));
+    const int width = meta.value(QStringLiteral("width")).toInt();
+    const int height = meta.value(QStringLiteral("height")).toInt();
+    const int stride = meta.value(QStringLiteral("stride")).toInt();
+    const int format = meta.value(QStringLiteral("format")).toInt();
+    if (width <= 0 || height <= 0 || stride <= 0 || raw.size() < stride * height) return result;
+    const int bpp = stride / width;
+    if (bpp < 3) return result;
+    const bool bgr = format == 4 || format == 5;
+    double sum = 0.;
+    int count = 0;
+    constexpr int grid = 16;
+    for (int gy = 0; gy < grid; ++gy) {
+        const int py = std::min(height - 1, int((gy + 0.5) * height / grid));
+        for (int gx = 0; gx < grid; ++gx) {
+            const int px = std::min(width - 1, int((gx + 0.5) * width / grid));
+            const uchar *pixel = reinterpret_cast<const uchar *>(raw.constData()) + py * stride + px * bpp;
+            const int r = bgr ? pixel[2] : pixel[0];
+            const int g = pixel[1];
+            const int b = bgr ? pixel[0] : pixel[2];
+            sum += GlassInk::luminance(QColor(r, g, b));
+            ++count;
+        }
+    }
+    if (!count) return result;
+    result.valid = true;
+    result.light = GlassInk::isLightInk(sum / count);
+    return result;
+}
+
+BackdropTone toneFor(const QWidget *widget)
+{
+    if (!widget) return {};
+    const QRect rect(widget->mapToGlobal(QPoint(0, 0)), widget->size());
+    auto &cache = toneCache();
+    const auto it = cache.constFind(widget);
+    if (it != cache.constEnd() && it->rect == rect) return it->tone;
+    BackdropTone tone = probeTone(rect);
+    if (cache.size() > 128) cache.clear();
+    cache.insert(widget, ToneEntry{rect, tone});
+    if (!widget->property("_mttkde_tone_hooked").toBool()) {
+        auto *w = const_cast<QWidget *>(widget);
+        w->setProperty("_mttkde_tone_hooked", true);
+        QObject::connect(w, &QObject::destroyed, w, [w](QObject *) { toneCache().remove(w); });
+        if (auto *menu = qobject_cast<QMenu *>(w)) {
+            // A reused QMenu reopens over a different backdrop: sample again.
+            QObject::connect(menu, &QMenu::aboutToShow, menu, [w] { toneCache().remove(w); });
+            QObject::connect(menu, &QMenu::aboutToHide, menu, [w] { toneCache().remove(w); });
+        }
+    }
+    return tone;
+}
+
+bool backdropIsLight(const QWidget *widget, const QStyleOption *option)
+{
+    const BackdropTone tone = toneFor(widget);
+    if (tone.valid) return tone.light;
+    if (option) return option->palette.color(QPalette::Window).lightnessF() > .5;
+    return false;
+}
+
 class MenuStyle final : public QProxyStyle {
 public:
     explicit MenuStyle(QStyle *base) : QProxyStyle(base) {}
@@ -78,15 +212,16 @@ public:
     void drawControl(ControlElement element, const QStyleOption *option,
                      QPainter *painter, const QWidget *widget) const override {
         const auto *row = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
-        if (element != CE_MenuItem || !row || !widget || !widget->property("_mttkde_shell_menu").toBool()
+        if (element != CE_MenuItem || !row || !widget || !themed(widget)
             || (row->menuItemType != QStyleOptionMenuItem::Normal && row->menuItemType != QStyleOptionMenuItem::DefaultItem
                 && row->menuItemType != QStyleOptionMenuItem::SubMenu)) {
             QProxyStyle::drawControl(element, option, painter, widget);
             return;
         }
-        // Kvantum's SVG theme supplies a literal label color and text shadow.
-        // Keep its row, indicators and icon, then draw the label once using
-        // the palette of this specific action.
+        // Kvantum's SVG theme supplies a literal label color. Keep its row,
+        // indicators and icon, then draw the label once using adaptive ink
+        // (black on light glass, white on dark glass) from the sampled backdrop.
+        const bool light = backdropIsLight(widget, option);
         QStyleOptionMenuItem decoration(*row);
         decoration.text = QStringLiteral(" ");
         QProxyStyle::drawControl(element, &decoration, painter, widget);
@@ -99,10 +234,16 @@ public:
         const auto shortcut = row->text.section('\t', 1);
         const int trailing = 9 + (row->menuItemType == QStyleOptionMenuItem::SubMenu ? icon : 0);
         const int hintWidth = row->fontMetrics.horizontalAdvance(shortcut);
-        const auto group = !row->state.testFlag(State_Enabled) ? QPalette::Disabled :
-            row->state.testFlag(State_Active) ? QPalette::Active : QPalette::Inactive;
-        const auto role = row->state.testFlag(State_Selected) ? QPalette::HighlightedText : QPalette::Text;
-        QColor color = row->palette.color(group, role);
+        const bool selected = row->state.testFlag(State_Selected);
+        const bool enabled = row->state.testFlag(State_Enabled);
+        QColor color;
+        if (selected) {
+            const auto group = !enabled ? QPalette::Disabled : QPalette::Active;
+            color = row->palette.color(group, QPalette::HighlightedText);
+        } else {
+            color = light ? QColor(16, 16, 18) : QColor(246, 246, 248);
+            if (!enabled) color.setAlphaF(.45);
+        }
         painter->save();
         painter->setFont(row->font);
         painter->setPen(color);
@@ -125,15 +266,6 @@ public:
             QProxyStyle::drawPrimitive(element, option, painter, widget);
             return;
         }
-        // Let Kvantum resolve the actual material, including edition, opacity,
-        // compositing fallback and active light/dark profile. Sample its interior.
-        QImage sample(1, 1, QImage::Format_ARGB32_Premultiplied);
-        sample.fill(Qt::transparent);
-        {
-            QPainter probe(&sample);
-            probe.translate(-option->rect.center());
-            baseStyle()->drawPrimitive(element, option, &probe, widget);
-        }
         const bool translucent = widget->testAttribute(Qt::WA_TranslucentBackground);
         const int margin = baseStyle()->pixelMetric(PM_MenuHMargin, option, widget);
         const qreal shadow = translucent ? qMax(0, margin - 9) : 0;
@@ -150,6 +282,10 @@ public:
             m_surface = surface;
             m_shadow = shadow;
         }
+        const bool light = backdropIsLight(widget, option);
+        // Translucent frosted tint matched to the backdrop: light glass with
+        // dark ink over bright windows, dark glass with light ink over dark ones.
+        const QColor fill = light ? QColor(246, 246, 248, 168) : QColor(28, 28, 30, 172);
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         painter->setCompositionMode(QPainter::CompositionMode_Source);
@@ -157,36 +293,17 @@ public:
         painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
         for (const auto &ring : m_shadowRings)
             painter->fillPath(ring, QColor(0, 0, 0, 8));
-        QColor fill = sample.pixelColor(0, 0);
-        if (widget->property("_mttkde_shell_menu").toBool()
-            && option->palette.color(QPalette::Window).lightnessF() <= .5) {
-            // Keep the dark menu's existing material. Light menus already
-            // carry their configured white fill in the Kvantum surface.
-            QPainter overlay(&sample);
-            overlay.fillRect(sample.rect(), QColor(0, 0, 0, qRound(25 * widget->property("_mttkde_menu_darkening").toDouble())));
-            overlay.end();
-            fill = sample.pixelColor(0, 0);
-        }
         painter->fillPath(m_shape, fill);
-        const auto backdrop = widget->property("_mttkde_menu_samples").value<QImage>();
-        const double target = widget->property("_mttkde_menu_target").toDouble();
-        if (option->palette.color(QPalette::Window).lightnessF() <= .5 && !backdrop.isNull() && target > 0
-            && widget->property("_mttkde_menu_frame").toRect() == QRect(widget->mapToGlobal(QPoint()), widget->size())) {
-            const double maximum = widget->property("_mttkde_menu_maximum").toDouble();
-            const QRect bounds = widget->property("_mttkde_menu_bounds").toRect();
-            GlassInk::Samples samples;
-            GlassInk::zonePoints(surface.intersected(bounds), widget->property("_mttkde_menu_sample_count").toInt(),
-                [&](QPointF point) {
-                    const int x = qBound(0, int((point.x() - bounds.x()) * backdrop.width() / bounds.width()), backdrop.width()-1);
-                    const int y = qBound(0, int((point.y() - bounds.y()) * backdrop.height() / bounds.height()), backdrop.height()-1);
-                    samples.add(GlassInk::composite(backdrop.pixelColor(x, y), fill));
-                });
-            painter->fillPath(m_shape, GlassInk::clientCardTint(samples.surfaceTint(Qt::white, target, maximum)));
-        }
         QLinearGradient rim(surface.topLeft(), surface.bottomLeft());
-        rim.setColorAt(0.0, QColor(150, 150, 150, 134));
-        rim.setColorAt(0.55, QColor(116, 116, 116, 126));
-        rim.setColorAt(1.0, QColor(135, 135, 135, 148));
+        if (light) {
+            rim.setColorAt(0.0, QColor(255, 255, 255, 190));
+            rim.setColorAt(0.55, QColor(60, 60, 60, 46));
+            rim.setColorAt(1.0, QColor(40, 40, 40, 58));
+        } else {
+            rim.setColorAt(0.0, QColor(255, 255, 255, 96));
+            rim.setColorAt(0.55, QColor(255, 255, 255, 52));
+            rim.setColorAt(1.0, QColor(255, 255, 255, 72));
+        }
         painter->fillPath(m_rim, rim);
         painter->restore();
         if (translucent && widget->windowHandle())

@@ -166,9 +166,11 @@ def _search_corners(root: ET.Element) -> None:
 
 def apply_plasma_surface_defaults(theme: Path) -> None:
     """Apply to a staged copy of the bundled theme, never user configuration."""
-    # Balance the client tint while leaving the compositor material unchanged.
+    # Keep the bundled translucent glass tint; KWin's native blur blurs the
+    # backdrop and adaptive ink (GlassInk / MenuStyle) flips labels to keep
+    # contrast over light and dark windows.
     light = theme.name.endswith("-Light")
-    opacity = "0.55" if light else "0.12"
+    opacity = "0.55" if light else "0.48"
     color = "#ffffff" if light else "#000000"
     for name in PLASMA_SURFACES:
         path = theme / name
@@ -198,7 +200,9 @@ def apply_kvantum_surface_defaults(path: Path) -> None:
     # The shadow frame also references the menu's surface tiles.
     ids = tuple(node.get("id") for node in root.iter()
                 if node.get("id", "").startswith(("menu-normal", "menu-shadow")))
-    # Adjust only opacity so the transparency slider uses each theme's menu color.
-    opacity = "0.60" if path.stem == "mac-tahoe-liquid-kde" else "0.01"
+    # Keep the bundled translucent menu glass; the adaptive menu style samples
+    # the backdrop and flips the surface tint and label ink accordingly.
+    light = path.stem == "mac-tahoe-liquid-kde"
+    opacity = "0.55" if light else "0.48"
     set_surface_fill(root, ids, opacity)
     _write_svg(path, root)

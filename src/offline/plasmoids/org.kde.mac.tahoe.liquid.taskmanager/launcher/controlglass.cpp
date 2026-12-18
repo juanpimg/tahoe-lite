@@ -12,8 +12,16 @@
 #include <PlasmaQuick/Dialog>
 #include <QUuid>
 #include <QDBusMessage>
+#include <QDBusArgument>
+#include <QDBusUnixFileDescriptor>
 #include <QEvent>
 #include <QDBusConnection>
+#include <QGuiApplication>
+#include <QTimer>
+#include <fcntl.h>
+#include <unistd.h>
+#include <cerrno>
+#include <thread>
 #include <QCoreApplication>
 #include <QPainterPath>
 #include <QQuickWindow>
@@ -21,6 +29,83 @@
 #include <QTimer>
 #include <algorithm>
 #include <cmath>
+
+namespace {
+// Tahoe Lite samples the backdrop directly through KWin's ScreenShot2 API so
+// adaptive ink works with the stock KWin blur effect (no custom compositor
+// effect is needed).
+constexpr int kBackdropGridSide = 128;
+
+QRect captureScreenRect(QWindow *window, const QRect &fallback)
+{
+    QScreen *screen = window ? window->screen() : nullptr;
+    if (!screen && fallback.isValid()) {
+        for (QScreen *candidate : QGuiApplication::screens()) {
+            if (candidate->geometry().intersects(fallback)) { screen = candidate; break; }
+        }
+    }
+    if (!screen) screen = QGuiApplication::primaryScreen();
+    return screen ? screen->geometry() : fallback;
+}
+
+bool captureScreenGrid(const QRect &rect, int side, QByteArray &grid)
+{
+    if (rect.isEmpty() || side <= 0) return false;
+    int fds[2];
+    if (::pipe(fds) != 0) return false;
+    ::fcntl(fds[0], F_SETFD, FD_CLOEXEC);
+    ::fcntl(fds[1], F_SETFD, FD_CLOEXEC);
+    QByteArray raw;
+    std::thread reader([fd = fds[0], &raw] {
+        char buffer[65536];
+        for (;;) {
+            const ssize_t n = ::read(fd, buffer, sizeof(buffer));
+            if (n > 0) raw.append(buffer, int(n));
+            else if (n < 0 && errno == EINTR) continue;
+            else break;
+        }
+        ::close(fd);
+    });
+    QDBusMessage reply;
+    {
+        QDBusMessage message = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.KWin"), QStringLiteral("/org/kde/KWin/ScreenShot2"),
+            QStringLiteral("org.kde.KWin.ScreenShot2"), QStringLiteral("CaptureArea"));
+        QVariantMap options;
+        options.insert(QStringLiteral("native-resolution"), false);
+        options.insert(QStringLiteral("include-cursor"), false);
+        QDBusUnixFileDescriptor descriptor(fds[1]);
+        message << rect.x() << rect.y() << uint(rect.width()) << uint(rect.height())
+                << options << QVariant::fromValue(descriptor);
+        ::close(fds[1]);
+        reply = QDBusConnection::sessionBus().call(message, QDBus::Block, 1500);
+    }
+    reader.join();
+    if (reply.type() != QDBusMessage::ReplyMessage) return false;
+    const QVariantMap meta = qdbus_cast<QVariantMap>(reply.arguments().value(0));
+    const int width = meta.value(QStringLiteral("width")).toInt();
+    const int height = meta.value(QStringLiteral("height")).toInt();
+    const int stride = meta.value(QStringLiteral("stride")).toInt();
+    const int format = meta.value(QStringLiteral("format")).toInt();
+    if (width <= 0 || height <= 0 || stride <= 0 || raw.size() < stride * height) return false;
+    const int bpp = stride / width;
+    if (bpp < 3) return false;
+    const bool bgr = format == 4 || format == 5;
+    grid.resize(side * side * 3);
+    for (int y = 0; y < side; ++y) {
+        const int py = std::min(height - 1, int((y + 0.5) * height / side));
+        for (int x = 0; x < side; ++x) {
+            const int px = std::min(width - 1, int((x + 0.5) * width / side));
+            const uchar *pixel = reinterpret_cast<const uchar *>(raw.constData()) + py * stride + px * bpp;
+            const int offset = (y * side + x) * 3;
+            grid[offset + 0] = char(bgr ? pixel[2] : pixel[0]);
+            grid[offset + 1] = char(pixel[1]);
+            grid[offset + 2] = char(bgr ? pixel[0] : pixel[2]);
+        }
+    }
+    return true;
+}
+}
 
 PopupBackdrop::PopupBackdrop(QObject *parent) : QObject(parent)
 {
@@ -70,6 +155,21 @@ void PopupBackdrop::prepareOpening()
         }
     }
     if (frame.isEmpty()) { Q_EMIT openingPrepared(); return; }
+    // Tahoe Lite: sample the backdrop before the popup is shown instead of
+    // waiting for the removed Liquid Glass effect D-Bus reply.
+    if (m_backdropGrid.isEmpty()) {
+        const QRect screenRect = captureScreenRect(m_window, frame);
+        QByteArray grid;
+        if (captureScreenGrid(screenRect, kBackdropGridSide, grid)) {
+            cancelOpening();
+            m_gridSide = kBackdropGridSide;
+            m_sampleBounds = screenRect.translated(-frame.topLeft());
+            m_backdropGrid = grid;
+            notifyBackdropChanged();
+            Q_EMIT openingPrepared();
+            return;
+        }
+    }
     if (!m_openingId.isEmpty() && frame == m_openingFrame) return;
     m_openingFrame = frame;
     m_openingId = QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -413,8 +513,18 @@ void PopupBackdrop::setWindow(QWindow *window)
         m_backdropGrid.clear();
         notifyBackdropChanged();
     };
-    if (window) connect(window, &QWindow::visibleChanged, this, [clear](bool visible) {
-        if (!visible) clear();
+    if (window) connect(window, &QWindow::visibleChanged, this, [this, clear](bool visible) {
+        if (!visible) { clear(); return; }
+        if (!m_backdropGrid.isEmpty() || !m_window) return;
+        const QRect frame = m_window->geometry();
+        if (frame.isEmpty()) return;
+        const QRect screenRect = captureScreenRect(m_window, frame);
+        QByteArray grid;
+        if (!captureScreenGrid(screenRect, kBackdropGridSide, grid)) return;
+        m_gridSide = kBackdropGridSide;
+        m_sampleBounds = screenRect.translated(-frame.topLeft());
+        m_backdropGrid = grid;
+        notifyBackdropChanged();
     });
     clear();
     Q_EMIT windowChanged();

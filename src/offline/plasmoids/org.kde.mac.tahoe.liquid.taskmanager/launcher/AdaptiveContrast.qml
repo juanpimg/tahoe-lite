@@ -111,6 +111,9 @@ QtObject {
 
     function componentSurfaceTint(sampler, item, fill, bounds = surfaceBounds(item), foreground = "white") {
         if (!sampler?.window || !settings.dynamicTinting) return "transparent";
+        // Adaptive ink (fixedForeground transparent) flips labels black/white per
+        // surface; no white-label darkening tint is needed.
+        if (sampler.window.fixedForeground !== undefined && !sampler.window.fixedForeground.a) return "transparent";
         const profile = settings.contrastProfiles["controlcenter.glass"];
         if (profile?.tintTarget !== "surface") return "transparent";
         sampler.backdropRevision;

@@ -60,7 +60,6 @@ PlasmoidItem {
     }
     Connections { target: Plasmoid; function onActivated() { popup.togglePrepared(); } }
     Controls.ControlDialog {
-        fixedForeground: "white"
         id: popup
         title: "mttkde-wifi"
         visible: false

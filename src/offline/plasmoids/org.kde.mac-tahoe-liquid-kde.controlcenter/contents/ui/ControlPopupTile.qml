@@ -12,9 +12,6 @@ ControlTile {
     id: popupTile
     property var backdrop: null
     surfaceTint: Native.AdaptiveContrast.componentSurfaceTint(backdrop, popupTile, fillColor)
-    palette.windowText: "white"
-    palette.text: "white"
-    palette.buttonText: "white"
     brightRim: goldenGate
     rimWidth: goldenGate ? 0.55 : 0.42
     fadeRimSides: true

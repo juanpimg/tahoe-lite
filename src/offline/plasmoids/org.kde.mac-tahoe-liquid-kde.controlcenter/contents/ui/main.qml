@@ -79,7 +79,6 @@ PlasmoidItem {
     }
     ControlDialog {
         id: popup
-        fixedForeground: "white"
         property bool closing: false
         readonly property int openingDuration: Math.round(Kirigami.Units.longDuration * 1.1)
         property real rimProgress: 0
