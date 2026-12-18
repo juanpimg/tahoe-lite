@@ -31,7 +31,7 @@ NativeLauncher.DockIcon {
 
     PlasmaCore.ToolTipArea {
         anchors.fill: parent
-        active: root.inPanel && !kicker.appsWindow?.visible && !kicker.spotlightWindow?.visible
+        active: root.inPanel && !kicker.spotlightWindow?.visible
         location: Plasmoid.location
         mainItem: NativeLauncher.DockToolTip { text: kicker.toolTipMainText }
 
