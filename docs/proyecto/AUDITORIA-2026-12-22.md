@@ -281,3 +281,26 @@ Pendiente de este lote:
 
 - No se han tocado iconos, fuentes ni wallpapers: cualquier reducción de assets necesita una decisión visual aparte.
 - Los cambios están en un commit local; el push a `origin/main` queda pendiente de tu confirmación.
+
+## 10. Auditoría de código y limpieza (2026-12-22)
+
+Aplicado:
+
+- Eliminado el Spotlight Python antiguo (`src/scripts/steps/spotlight.py`) y su test. El Spotlight nativo del launcher sigue siendo el único.
+- Eliminado `panel.colorizer` también de los layouts de `look-and-feel` Light/Dark y de las copias instaladas. Ya no puede volver al aplicar el tema global.
+- `features.json` sin las claves retiradas `acrylic_glass` y `rounded_corners`.
+- `theme_switch` desactivado en modo fijo con `should_install()`; instala solo en `auto` y limpia una instalación anterior en fijo.
+- Regenerado `component-hashes.json`; eliminados `__pycache__` y basura de Git.
+- Añadido `test-lite` como gate rápido; `docs/proyecto/` es la documentación de trabajo.
+
+Pruebas:
+
+- `./test-lite`: **224 pasan, 38 omiten** (~67 s).
+- `tests/test_theme_switch.py`: **119 pasan, 4 omiten**.
+- Suite completa: **2997 pasan, 276 fallan, 69 omiten**; los fallos son de features/assets retirados del lite (GTK, Plymouth, terminal, Firefox, wallpapers Golden Gate, etc.), no del runtime conservado.
+
+Se conserva a propósito:
+
+- Los pasos y tests de features opcionales del proyecto original, para no romper la compatibilidad con upstream; están desactivados por `features.json`.
+- La fuente de `luisbocanegra.panel.colorizer`, aunque no se instala ni se añade a ningún layout lite.
+- El aviso de `KPlugin.Id` en los `.so`: el preflight y los tests del proyecto lo necesitan.

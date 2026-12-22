@@ -1,0 +1,131 @@
+# Tahoe Lite
+
+**Tahoe Lite** es un fork ligero y no oficial de
+[macOS Tahoe Liquid KDE](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde),
+distribuido bajo GPL-3.0-or-later. Conserva la barra superior, el dock, el
+menú global y Spotlight, pero elimina el efecto Liquid Glass propio, los
+daemons y la mayor parte de los assets opcionales. Usa únicamente el blur
+nativo de KWin.
+
+- Repo: `juanpimg/tahoe-lite`
+- Rama de trabajo: `main`
+- Versión: `0.1.0-lite`
+- Carpeta local: `/home/jp/Escritorio/Proyectos/tahoe-lite`
+
+## Estado actual
+
+Estable en lo esencial:
+
+- Centro de Control abre correctamente con `ControlView` directo como
+  `mainItem` (486 × 755 px) y se cierra con Escape.
+- **0 `Binding loop`** al abrir el Centro de Control; los sliders usan
+  `palette.windowText` en vez de muestrear el fondo dentro del binding.
+- `speaker.svg` y `speaker-off.svg` están incluidos en los recursos del
+  taskmanager.
+- `panel.colorizer` eliminado de la configuración, del layout lite y de los
+  layouts del look-and-feel; el paquete instalado se retiró.
+- `theme_switch` desactivado en modo fijo: no se instala el binario ni se
+  crean unidades/autostart.
+- `previews=false` y `popups=false` en el escritorio: 1 `kioworker` en
+  reposo en vez de 6.
+- Basura de Git limpia: `.git` bajó de ~915 MB a ~518 MB.
+
+Pendiente:
+
+- Confirmar la suite completa tras la limpieza.
+- Validación de integración en VM QEMU/KDE neon.
+- Decidir si se recortan iconos, fuentes o wallpapers (requiere aprobación
+  visual).
+- El aviso de `KPlugin.Id` en los `.so` se acepta: el preflight del proyecto
+  lo usa para validar IDs; quitarlo exige un refactor más amplio.
+
+## Arquitectura
+
+| Capa | Lenguaje | Dónde | Función |
+|---|---|---|---|
+| Interfaz Plasma | QML + JavaScript | `src/offline/plasmoids/**/contents/ui` | Barra, dock, popups, Spotlight, Centro de Control |
+| Plugins nativos | C++ / Qt 6 / KF6 | `taskmanager`, `launcher`, `globalmenu`, `controlglass` | Modelos de ventanas, búsqueda, menú global, tinta adaptativa |
+| Instalador | Python 3 + PyQt6 | `src/scripts`, `src/installer` | Detección de distro, dependencias, backups, configuración |
+| Build | CMake + shell | `CMakeLists.txt`, `install`, `installer` | Compilación e instalación atómica |
+| Assets | SVG/PNG/OTF | `src/offline` | Iconos, fuentes, wallpapers, temas |
+
+### Componentes runtime
+
+- Barra superior: `org.kde.plasma.panel` + `globalmenu`,
+  `controlcenter`, `wifi`, `battery`, `bluetooth`, `notifications`.
+- Dock: `org.kde.mac.tahoe.liquid.taskmanager` y applets de dock.
+- Spotlight: `org.kde.mac.tahoe.launcher` (modelo nativo de aplicaciones).
+- Tinta adaptativa: `org.kde.mac.tahoe.launcher` (`AdaptiveContrast` y
+  `ControlGlass`) con muestreo de KWin ScreenShot2.
+- Blur: efecto nativo `blur` de KWin; no hay efecto propio.
+
+## Instalación
+
+Método recomendado (backend CLI, sin wizard):
+
+```bash
+cd /home/jp/Escritorio/Proyectos/tahoe-lite
+sudo python3 src/scripts/installer_backend.py install
+```
+
+Opciones útiles:
+
+```bash
+sudo python3 src/scripts/installer_backend.py install --help
+sudo python3 src/scripts/installer_backend.py install --only --fonts --icons
+sudo python3 src/scripts/installer_backend.py install --no-firefox --save
+sudo python3 src/scripts/installer_backend.py install --dark
+sudo python3 src/scripts/installer_backend.py uninstall
+```
+
+El wizard gráfico (`./install` / `./installer`) sigue siendo el del proyecto
+original y no está adaptado al perfil lite; usar el backend CLI.
+
+## Pruebas
+
+Gate rápido y aislado (no toca la sesión):
+
+```bash
+cd /home/jp/Escritorio/Proyectos/tahoe-lite
+./test-lite
+```
+
+La suite completa (`python3 -m pytest tests -q`) incluye features del proyecto
+original que lite desactiva. Última medición: **2997 pasan, 276 fallan, 69
+omiten**; los fallos son mayoritariamente de GTK, Plymouth, terminal, Firefox,
+wallpapers Golden Gate y theme switch, no del runtime lite.
+
+Los probes QML usan Xvfb; el test
+`test_control_center_native_x11_render` abre el Centro de Control en un X
+server aislado y verifica máscara, blur y regiones.
+
+Detalles y comandos de VM en [PRUEBAS.md](PRUEBAS.md).
+
+## Decisiones de diseño
+
+- **Estabilidad antes que microoptimización.** La fase 2 (Loader como
+  `mainItem`) se revirtió porque provocaba `empty dialog` y crashes de
+  Wayland. No se reintroduce sin un contenedor con tamaño válido.
+- **Sin daemons nuevos.** Nada de watchers, clipboard ni theme switch en modo
+  fijo.
+- **Tinta adaptativa en etiquetas/menús; sliders con tinta del tema.** Evita
+  bucles de binding y mantiene el contraste en el tema oscuro fijo.
+- **Instalación atómica.** `safe_copy` y `sudo_install_file` usan staging +
+  rename; no se sobrescriben bibliotecas mapeadas en caliente.
+- **Assets visuales intactos.** No se recortan iconos/fuentes/wallpapers sin
+  una decisión visual explícita.
+
+## Plan inmediato
+
+1. Cerrar la limpieza actual (tests y `component-hashes`).
+2. Ejecutar la suite completa con Xvfb y registrar fallos preexistentes.
+3. Montar `./vm neon` con QEMU/KVM para validación de integración
+   (instalar, reiniciar, abrir popups, desinstalar).
+4. Medir memoria/tiempo con un protocolo fijo y decidir si merece la pena
+   tocar assets o lazy loading de detalle.
+
+## Licencia y créditos
+
+GPL-3.0-or-later. Proyecto original: Lester Cordero Murillo y colaboradores.
+Conservar `LICENSE`, `LICENSES/`, `NOTICE`, `LICENSING.md`,
+`THIRD_PARTY_NOTICES.md` y las cabeceras de procedencia.

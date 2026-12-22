@@ -1,3 +1,5 @@
+> **Documento histórico (2026-12-22).** Este plan describe la primera aproximación al fork lite. La auditoría y el plan vigentes están en [`proyecto/AUDITORIA-2026-12-22.md`](proyecto/AUDITORIA-2026-12-22.md). Las cifras de assets y los pasos de fases que aparecen abajo pueden estar desactualizados.
+
 # Auditoría y plan — Fork ligero y opaco de macos-tahoe-liquid-kde
 
 - Repo base: `~/tahoe-lite` — rama `dev`, versión `0.112.1` (commit `bdb41610`)
