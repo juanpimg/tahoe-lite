@@ -201,13 +201,16 @@ Hecho en el primer lote:
 - `__pycache__` de `tests` (~9,6 MB) y de `src` limpios.
 - Gate `./test-lite`: **224 pasan, 38 omiten**. `ruff`: **All checks passed**.
 
-Diferido conscientemente:
+Decisiones tomadas (2026-12-22):
 
-- Cursor claro (8,2 MB): tocar `steps/cursors.py` afecta al modo claro y a
-  tests de features; se deja para la fase visual.
-- Wallpaper claro (3,8 MB): `tests/test_wallpaper_defaults.py` exige el par
-  claro/oscuro; no se elimina sin cambiar el contrato de modo fijo.
-- Fuente `luisbocanegra.panel.colorizer` (3,5 MB): sigue referenciada por
-  tests y migración; se decide en Fase 2.
+- Cursor claro y wallpaper claro se **mantienen**. `steps/cursors.py` instala
+  ambos desde un único tarball (`THEMES = ("MacTahoeLiquidKde",
+  "MacTahoeLiquidKde-Dark")`), `theme_switch` puede alternar y
+  `tests/test_wallpaper_defaults.py` exige el par claro/oscuro. El ahorro
+  (~11,5 MB) no compensa romper el cambio de modo ni el contrato del paquete.
+- Fuente `luisbocanegra.panel.colorizer` (3,5 MB): se mantiene; sigue
+  referenciada por tests y migración. Se decide en Fase 2.
 - `tests/test_installer_glass_step.py` sigue fallando por iconos de arranque
   ausentes en lite (fallo preexistente; no es del gate lite).
+- Fase 2 y posteriores quedan pendientes por decisión del usuario: la Fase 1
+  se cierra en el commit `d7594678`.
