@@ -1,4 +1,5 @@
-commit: 99042aaf
+commit: dba94132
 base: KDE neon prepared (build/vm-cache/prepared/neon)
-command: python3 tests/vm/qualify.py neon --output build/vm-qualification/results-lite --poweroff --lite
+command: tests/vm/qualify_lite.sh build/vm-qualification/results-lite-v2
 result: PASS (install, dark, reboot, uninstall, uninstalled)
+theme_switch_warning: absent

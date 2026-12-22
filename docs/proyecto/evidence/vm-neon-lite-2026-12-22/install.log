@@ -1,0 +1,466 @@
+[install] {"edition": "MacTahoe", "existing_install": false, "layout": "reset", "session": "wayland", "source_version": "0.0.0"}
+Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease
+Hit:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease
+Get:3 http://archive.neon.kde.org/user noble InRelease [203 kB]
+Hit:4 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+Hit:5 http://security.ubuntu.com/ubuntu noble-security InRelease
+Get:6 https://packages.mozilla.org/apt mozilla InRelease [1357 B]
+Get:7 https://packages.mozilla.org/apt mozilla/main all Packages [5849 kB]
+Get:8 https://packages.mozilla.org/apt mozilla/main amd64 Packages [124 kB]
+Updating KDE neon pins... Done
+Fetched 6177 kB in 3s (1963 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following packages were automatically installed and are no longer required:
+  apport-symptoms distro-info libmbim-proxy libprotobuf-c1 libqmi-proxy
+  python3-systemd ubuntu-pro-client-l10n
+Use 'apt autoremove' to remove them.
+The following additional packages will be installed:
+  libxi-dev
+Suggested packages:
+  libexiv2-doc
+The following NEW packages will be installed:
+  libexiv2-dev libxi-dev libxtst-dev python3-pyqt6.qtquick
+  qml6-module-org-kde-bluezqt
+0 upgraded, 5 newly installed, 0 to remove and 42 not upgraded.
+Need to get 732 kB of archives.
+After this operation, 4210 kB of additional disk space will be used.
+Get:1 http://archive.neon.kde.org/user noble/main amd64 qml6-module-org-kde-bluezqt all 6.33.0-0zneon+24.04+noble+release+build40 [2734 B]
+Get:2 http://archive.neon.kde.org/user noble/main amd64 python3-pyqt6.qtquick amd64 6.12.0-2+24.04+noble+release+build16 [261 kB]
+Get:3 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libexiv2-dev amd64 0.27.6-1ubuntu0.3 [258 kB]
+Get:4 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libxi-dev amd64 2:1.8.1-1ubuntu0.2 [195 kB]
+Get:5 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libxtst-dev amd64 2:1.2.3-1.1ubuntu0.1 [15.8 kB]
+Fetched 732 kB in 0s (1619 kB/s)
+Selecting previously unselected package libexiv2-dev:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 283788 files and directories currently installed.)
+Preparing to unpack .../libexiv2-dev_0.27.6-1ubuntu0.3_amd64.deb ...
+Unpacking libexiv2-dev:amd64 (0.27.6-1ubuntu0.3) ...
+Selecting previously unselected package libxi-dev:amd64.
+Preparing to unpack .../libxi-dev_2%3a1.8.1-1ubuntu0.2_amd64.deb ...
+Unpacking libxi-dev:amd64 (2:1.8.1-1ubuntu0.2) ...
+Selecting previously unselected package libxtst-dev:amd64.
+Preparing to unpack .../libxtst-dev_2%3a1.2.3-1.1ubuntu0.1_amd64.deb ...
+Unpacking libxtst-dev:amd64 (2:1.2.3-1.1ubuntu0.1) ...
+Selecting previously unselected package qml6-module-org-kde-bluezqt.
+Preparing to unpack .../qml6-module-org-kde-bluezqt_6.33.0-0zneon+24.04+noble+release+build40_all.deb ...
+Unpacking qml6-module-org-kde-bluezqt (6.33.0-0zneon+24.04+noble+release+build40) ...
+Selecting previously unselected package python3-pyqt6.qtquick.
+Preparing to unpack .../python3-pyqt6.qtquick_6.12.0-2+24.04+noble+release+build16_amd64.deb ...
+Unpacking python3-pyqt6.qtquick (6.12.0-2+24.04+noble+release+build16) ...
+Setting up python3-pyqt6.qtquick (6.12.0-2+24.04+noble+release+build16) ...
+Setting up qml6-module-org-kde-bluezqt (6.33.0-0zneon+24.04+noble+release+build40) ...
+Setting up libexiv2-dev:amd64 (0.27.6-1ubuntu0.3) ...
+Setting up libxi-dev:amd64 (2:1.8.1-1ubuntu0.2) ...
+Setting up libxtst-dev:amd64 (2:1.2.3-1.1ubuntu0.1) ...
+Processing triggers for man-db (2.12.0-4build2) ...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+
+  [38;5;46m[1m                   .:'[0m
+  [38;5;226m[1m                 __ :'__[0m
+  [38;5;208m[1m              .'`__`-'__`'.[0m
+  [38;5;196m[1m             :__________.-'[0m
+  [38;5;165m[1m             :_________:[0m
+  [38;5;33m[1m              :_________`-;[0m
+  [38;5;33m[1m               `.__.-.__.'[0m
+
+  [0;32m[1m        MacTahoe Liquid KDE [1;37mv0.0.0[0m
+  [1;37m            Developed by Lester[0m
+
+
+  [0;31m[1mIn development — Install at your own risk.
+  Do not install on production / work systems.
+  Test the installer in a virtual machine with your distribution and Plasma version before running it on your PC.[0m
+
+  MTTKDE_NO_CONFIRM=1 — auto-accepting (test mode)
+
+
+[0;32m[1m  Step 1: Preflight[0m
+  Verifies sudo, paths, Qt6, KDE version, config tools, DBus, kded6, disk space, plasmoid IDs
+
+  1/9  Administrative privileges
+  probe path: /usr/lib/x86_64-linux-gnu/qt6/plugins/.mttkde-preflight-2910
+  [OK] sudo hop ok — wrote, read, removed .mttkde-preflight-2910
+
+  2/9  Installation paths
+  [OK] globalmenu .so: /usr/lib/x86_64-linux-gnu/qt6/plugins/plasma/applets/org.kde.mac.tahoe.liquid.globalmenu.so
+  [OK] globalmenu QML module: /usr/lib/x86_64-linux-gnu/qt6/qml/plasma/applet/org/kde/mac/tahoe/liquid/globalmenu
+  [OK] globalmenu GTK login environment: /home/tester/.config/plasma-workspace/env/mac-tahoe-gtk-appmenu.sh
+  [OK] plasmoids share dir: /home/tester/.local/share/plasma/plasmoids
+  [OK] taskmanager .so: /usr/lib/x86_64-linux-gnu/qt6/plugins/plasma/applets/org.kde.mac.tahoe.liquid.taskmanager.so
+  [OK] taskmanager QML module: /usr/lib/x86_64-linux-gnu/qt6/qml/plasma/applet/org/kde/mac/tahoe/liquid/taskmanager
+  [OK] launcher QML module: /usr/lib/x86_64-linux-gnu/qt6/qml/org/kde/mac/tahoe/launcher
+  [OK] acrylic-glass plugin dir: /usr/lib/x86_64-linux-gnu/qt6/plugins
+  [OK] kvantum Qt6 style plugin: /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkvantum.so
+  [OK] continuous menu style: /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libmactahoestyle.so
+  [OK] kvantum bundled-source marker: /usr/share/mac-tahoe-liquid-kde/kvantum-engine.json
+  [OK] kvantum bundled-source license: /usr/share/licenses/mac-tahoe-liquid-kde/Kvantum.txt
+  [OK] rounded-corners plugin dir: /usr/lib/x86_64-linux-gnu/qt6/plugins
+  [OK] rounded-corners shader dir: /usr/share/kwin/shaders
+  [OK] rounded-corners locale dir: /usr/share/locale
+  [OK] rounded-corners license: /usr/share/licenses/mac-tahoe-liquid-kde/KDE-Rounded-Corners.txt
+
+  3/9  Qt 6 plugin paths
+  Qt plugins: /usr/lib/x86_64-linux-gnu/qt6/plugins
+  Qt qml:     /usr/lib/x86_64-linux-gnu/qt6/qml
+  [OK] Qt plugin path discovered: /usr/lib/x86_64-linux-gnu/qt6/plugins
+  [OK] Qt QML path discovered: /usr/lib/x86_64-linux-gnu/qt6/qml
+
+  4/9  KDE Plasma version
+  plasmashell 6.8
+  [OK] Plasma 6.8 meets the 6.6+ minimum
+
+  5/9  KDE configuration tools
+  [OK] kwriteconfig6 + kreadconfig6 present
+
+  6/9  D-Bus session
+  [OK] DBus session bus reachable (unix:path=/run/user/1000/bus)
+
+  7/9  kded6 service (optional)
+  [OK] kded6 is running
+
+  8/9  Available disk space
+  free on /usr/lib/x86_64-linux-gnu/qt6/plugins: 46650 MB
+  free on /home/tester: 46650 MB
+  [OK] disk space OK (46650 MB on system, 46650 MB on $HOME)
+
+  9/9  Plasma widget identifiers
+  [OK] luisbocanegra.panel.colorizer: Id=luisbocanegra.panel.colorizer
+       └ not referenced in layout JS (optional)
+  [OK] org.kde.mac-tahoe-liquid-kde.acrylicglass: Id=org.kde.mac-tahoe-liquid-kde.acrylicglass
+  [OK] org.kde.mac-tahoe-liquid-kde.battery: Id=org.kde.mac-tahoe-liquid-kde.battery
+  [OK] org.kde.mac-tahoe-liquid-kde.bluetooth: Id=org.kde.mac-tahoe-liquid-kde.bluetooth
+  [OK] org.kde.mac-tahoe-liquid-kde.controlcenter: Id=org.kde.mac-tahoe-liquid-kde.controlcenter
+  [OK] org.kde.mac-tahoe-liquid-kde.dockseparator: Id=org.kde.mac-tahoe-liquid-kde.dockseparator
+  [OK] org.kde.mac-tahoe-liquid-kde.downloads: Id=org.kde.mac-tahoe-liquid-kde.downloads
+  [OK] org.kde.mac-tahoe-liquid-kde.launcher: Id=org.kde.mac-tahoe-liquid-kde.launcher
+  [OK] org.kde.mac-tahoe-liquid-kde.notifications: Id=org.kde.mac-tahoe-liquid-kde.notifications
+  [OK] org.kde.mac-tahoe-liquid-kde.trashcan: Id=org.kde.mac-tahoe-liquid-kde.trashcan
+  [OK] org.kde.mac-tahoe-liquid-kde.wifi: Id=org.kde.mac-tahoe-liquid-kde.wifi
+  [OK] org.kde.mac.tahoe.liquid.globalmenu: Id=org.kde.mac.tahoe.liquid.globalmenu
+  [OK] org.kde.mac.tahoe.liquid.icontasks: Id=org.kde.mac.tahoe.liquid.icontasks
+  [OK] org.kde.mac.tahoe.liquid.taskmanager: Id=org.kde.mac.tahoe.liquid.taskmanager
+       └ not referenced in layout JS (optional)
+
+[0;32m[1m  Step 2: Verification[0m
+  Checks KDE version and required tools
+
+  [OK] KDE Plasma 6.8.4
+  [OK] features.json loaded
+
+[0;32m[1m  Step 3: Dependencies[0m
+  Checking and installing required tools
+
+  [OK] appmenu-gtk3-module
+  [OK] cmake
+  [OK] dbus-bin
+  [OK] desktop-file-utils
+  [OK] extra-cmake-modules
+  [OK] fontconfig
+  [OK] g++
+  [OK] kf6-kitemmodels
+  [OK] libdbusmenu-glib4
+  [OK] libkf6config-bin
+  [OK] libkf6config-dev
+  [OK] libkf6coreaddons-dev
+  [OK] libkf6globalaccel-dev
+  [OK] libkf6i18n-dev
+  [OK] libkf6itemmodels-dev
+  [OK] libkf6kio-dev
+  [OK] libkf6notifications-dev
+  [OK] libkf6service-dev
+  [OK] libkf6windowsystem-dev
+  [OK] libksysguard-dev
+  [OK] libplasma-dev
+  [OK] libwayland-dev
+  [OK] libx11-dev
+  [OK] libxext-dev
+  [OK] make
+  [OK] pkgconf
+  [OK] plasma-activities-dev
+  [OK] plasma-activities-stats-dev
+  [OK] plasma-nm
+  [OK] plasma-pa
+  [OK] plasma-workspace
+  [OK] plasma-workspace-dev
+  [OK] plasma5support
+  [OK] powerdevil
+  [OK] qdbus-qt6
+  [OK] qmake6
+  [OK] qt6-base-dev
+  [OK] qt6-declarative
+  [OK] qt6-declarative-dev
+  [OK] qt6-svg
+  [OK] qt6-svg-dev
+  [OK] qt6-wayland-dev
+  [OK] zstd
+  Installing required packages: libexiv2-dev, libxtst-dev, python3-pyqt6.qtquick, qml6-module-org-kde-bluezqt
+
+[0;32m[1m  Step 4: Downloading Online Components[0m
+  Fetches pinned online components and verifies their checksums
+
+  [OK] no online components selected — skipping download phase
+
+[0;32m[1m  Step 5: Building Compiled Components[0m
+  Builds C++ plasmoids and KWin effects — must succeed before install
+
+  [1mBuilding Kvantum Theme[0m
+[component] kvantum.build started
+  [OK] Kvantum Qt 6 engine v1.1.8 built
+  [OK] Continuous menu corners built
+[component] kvantum.build completed exit=0 elapsed=35.86s
+
+  [1mBuilding Plasmoids[0m
+[component] plasmoids.build started
+  [OK] Dock Task Manager built
+[component] plasmoids.build completed exit=0 elapsed=12.15s
+
+  [1mBuilding Global Menu[0m
+[component] globalmenu.build started
+  [OK] Global Menu built
+[component] globalmenu.build completed exit=0 elapsed=90.54s
+
+[0;32m[1m  Step 6: Installing Fonts[0m
+  SF Pro and SF Mono
+
+[component] fonts.install started
+  [OK] SF-Pro-Display-Regular.otf (installed)
+  [OK] SF-Pro-Display-Bold.otf (installed)
+  [OK] SF-Pro-Display-Medium.otf (installed)
+  [OK] SF-Pro-Display-Semibold.otf (installed)
+  [OK] SF-Pro-Text-Bold.otf (installed)
+  [OK] SF-Pro-Text-Medium.otf (installed)
+  [OK] SF-Pro-Text-Regular.otf (installed)
+  [OK] SF-Pro-Text-Semibold.otf (installed)
+
+  [1mSF Pro — 8 installed, 0 reinstalled[0m
+[component] fonts.install completed exit=0 elapsed=2.35s
+
+[0;32m[1m  Step 7: Installing Color Schemes[0m
+  Light and dark palettes
+
+[component] color_schemes.install started
+  [OK] MacTahoeLiquidKdeLight (installed)
+  [OK] MacTahoeLiquidKdeDark (installed)
+
+  [1m2 color schemes — 2 installed, 0 reinstalled[0m
+[component] color_schemes.install completed exit=0 elapsed=0.00s
+
+[0;32m[1m  Step 8: Installing Plasma Theme[0m
+  Panels and widgets
+
+[component] plasma_theme.install started
+  [OK] MacTahoeLiquidKde-Dark (installed)
+  [OK] MacTahoeLiquidKde-Light (installed)
+
+  [1m2 Plasma themes installed/reinstalled[0m
+[component] plasma_theme.install completed exit=0 elapsed=0.03s
+
+[0;32m[1m  Step 9: Installing Window Decorations[0m
+  Window frames
+
+[component] window_decorations.install started
+  [OK] MacTahoeLiquidKde-Dark (installed)
+  [OK] MacTahoeLiquidKde-Light (installed)
+  [OK] MacGoldenGateLiquidKde-Dark (installed)
+  [OK] MacGoldenGateLiquidKde-Light (installed)
+  [OK] Window decoration set to MacTahoeLiquidKde-Dark
+
+  [1m4 Aurorae themes — 4 installed, 0 reinstalled[0m
+[component] window_decorations.install completed exit=0 elapsed=0.15s
+
+[0;32m[1m  Step 10: Installing Kvantum Theme[0m
+  Qt app styling
+
+[component] kvantum.install started
+  [OK] Kvantum installation record prepared
+  [OK] Kvantum Qt 6 engine v1.1.8 installed
+  [OK] Kvantum GPL-3.0 license installed
+  [OK] Kvantum source information recorded
+  [OK] Continuous menu corners installed
+  [OK] mac-tahoe-liquid-kde theme (installed)
+  [OK] mac-tahoe-liquid-kdeDark theme (installed)
+  [OK] Widget style installed
+
+  [1mKvantum style installed for Qt applications[0m
+[component] kvantum.install completed exit=0 elapsed=0.06s
+
+[0;32m[1m  Step 11: Installing Icons[0m
+  App and system icons
+
+[component] icons.install started
+  [OK] MacTahoeLiquidKde-Icons (installed)
+  [OK] MacTahoeLiquidKde-Icons-dark (installed)
+
+  [1m2 icon themes installed/reinstalled[0m
+[component] icons.install completed exit=0 elapsed=3.49s
+
+[0;32m[1m  Step 12: Installing Cursors[0m
+  Pointer theme
+
+[component] cursors.install started
+  [OK] MacTahoeLiquidKde (installed)
+  [OK] MacTahoeLiquidKde-Dark (installed)
+
+  [1m2 cursor themes installed/reinstalled[0m
+[component] cursors.install completed exit=0 elapsed=0.06s
+
+[0;32m[1m  Step 13: Installing Global Theme[0m
+  Plasma look and feel
+
+[component] global_theme.install started
+  [OK] MacTahoeLiquidKde-Dark (installed)
+  [OK] MacTahoeLiquidKde-Light (installed)
+[component] global_theme.install completed exit=0 elapsed=0.01s
+
+[0;32m[1m  Step 14: Installing Wallpapers[0m
+  Desktop backgrounds
+
+[component] wallpapers.install started
+  [OK] MacTahoe (installed)
+
+  [1m1 wallpapers — 1 installed, 0 reinstalled[0m
+[component] wallpapers.install completed exit=0 elapsed=0.02s
+
+[0;32m[1m  Step 15: Installing Config Migrations[0m
+  Settings migrations
+
+[component] kconf_update.install started
+  [OK] kconf_update scripts (installed)
+[component] kconf_update.install completed exit=0 elapsed=0.02s
+
+[0;32m[1m  Step 16: Installing Plasmoids[0m
+  Desktop widgets
+
+[component] plasmoids.install started
+  [OK] dock config migrated to MacTahoe dock fork
+  [OK] org.kde.mac.tahoe.liquid.taskmanager (installed compiled dock base)
+  [OK] org.kde.mac.tahoe.liquid.taskmanager (installed)
+  [OK] org.kde.mac.tahoe.liquid.taskmanager (installed runtime QML)
+  [OK] org.kde.mac-tahoe-liquid-kde.acrylicglass (installed)
+  [OK] org.kde.mac-tahoe-liquid-kde.battery (installed)
+  [OK] org.kde.mac-tahoe-liquid-kde.bluetooth (installed)
+  [OK] org.kde.mac-tahoe-liquid-kde.controlcenter (installed)
+  [OK] org.kde.mac-tahoe-liquid-kde.dockseparator (installed)
+  [OK] org.kde.mac-tahoe-liquid-kde.downloads (installed)
+  [OK] org.kde.mac-tahoe-liquid-kde.launcher (installed)
+  [OK] org.kde.mac-tahoe-liquid-kde.notifications (installed)
+  [OK] org.kde.mac-tahoe-liquid-kde.trashcan (installed)
+  [OK] org.kde.mac-tahoe-liquid-kde.wifi (installed)
+  [OK] org.kde.mac.tahoe.liquid.icontasks (installed)
+
+  [1m11 plasmoids installed/reinstalled[0m
+[component] plasmoids.install completed exit=0 elapsed=0.14s
+
+[0;32m[1m  Step 17: Installing Global Menu[0m
+  Application menu bar
+
+[component] globalmenu.install started
+  [OK] Global Menu runtime QML
+  [OK] Global Menu installed
+  [OK] Global Menu runtime QML
+  [OK] Global Menu es translation installed
+  [OK] Global Menu zh_CN translation installed
+  [OK] Global Menu pt_BR translation installed
+  [OK] Global Menu de translation installed
+  [OK] Global Menu fr translation installed
+  [OK] Global Menu it translation installed
+  [OK] Global Menu ja translation installed
+  [OK] Global Menu ko translation installed
+  [OK] Global Menu ar translation installed
+  [OK] Global Menu hi translation installed
+  [OK] Global Menu nl translation installed
+  [OK] Global Menu pl translation installed
+  [OK] Global Menu tr translation installed
+  [OK] Global Menu ru translation installed
+  [OK] Global Menu uk translation installed
+  [OK] System info helper installed
+  [OK] GTK Global Menu startup integration
+  Log out and back in to enable GTK Global Menu crash protection
+
+[component] globalmenu.install completed exit=0 elapsed=0.13s
+[0;32m[1m  Step 18: Installing Theme Switcher[0m
+  Installs the auto light/dark theme switcher
+
+[component] theme_switch.install started
+  [OK] Theme switcher installed
+[component] theme_switch.install completed exit=0 elapsed=0.27s
+
+[0;32m[1m  Step 19: Installing OLED Care[0m
+  Opt-in pixel shift that guards OLED panels against burn-in
+
+[component] oled_care.install started
+  [1mOLED care disabled — enable with --oled-care[0m
+[component] oled_care.install completed exit=0 elapsed=0.30s
+
+[0;32m[1m  Step 20: Applying Changes[0m
+  Applies settings, flushes caches, restarts KWin
+
+[component] apply.install started
+  [OK] Fonts installed
+  [OK] Caches flushed
+  [OK] Theme applied (Dark)
+  …  Reconfiguring KWin  [OK] KWin reconfigured 
+[component] apply.install completed exit=0 elapsed=20.07s
+[component] plasmoids.migrate_widget_spacing started
+[component] plasmoids.migrate_widget_spacing completed exit=0 elapsed=0.00s
+
+[0;32m[1m  Step 21: Restarting Plasma[0m
+  Restarts Plasma shell to load all changes
+
+[component] apply.restart_plasma started
+  …  Restarting Plasma  [OK] Plasma restarted 
+[component] apply.restart_plasma completed exit=0 elapsed=10.56s
+
+[0;32m[1m  Step 22: Installing Layout[0m
+  Top bar and Dock
+
+[component] layout.install started
+  [OK] Layout installed
+  [OK] Panel glass forced translucent
+[component] layout.install completed exit=0 elapsed=5.37s
+
+[0;32m[1m  Step 23: Verification[0m
+  Checking theme configuration was applied
+
+  [OK] Icon theme
+  [OK] Color scheme
+  [OK] Cursor theme
+  [OK] Plasma theme
+  [OK] Window decorations
+[component] layout.migrate_status_controls started
+[component] layout.migrate_status_controls completed exit=0 elapsed=0.02s
+[component] apply.restart_plasma started
+  …  Restarting Plasma  [OK] Plasma restarted 
+[component] apply.restart_plasma completed exit=0 elapsed=10.35s
+[component] layout.finish_reset started
+[component] layout.finish_reset completed exit=0 elapsed=0.02s
+[component] plasmoids.migrate_settings_context started
+[component] plasmoids.migrate_settings_context completed exit=0 elapsed=0.01s
+[component] plasmoids.place_desktop_widgets started
+[component] plasmoids.place_desktop_widgets completed exit=0 elapsed=0.00s
+[component] layout.configure_dock started
+  [OK] Dock motion (installed)
+  [OK] Dock follows screen (installed)
+[component] layout.configure_dock completed exit=0 elapsed=0.15s
+[component] theme_switch.start_schedule started
+[component] theme_switch.start_schedule completed exit=0 elapsed=0.00s
+[component] layout.verify_installed_dock started
+[component] layout.verify_installed_dock completed exit=0 elapsed=0.04s
+  Removed 15.9 MiB of temporary compiler objects.
+
+
+  [OK] MacTahoe Liquid KDE installed successfully
+  [0;90mReport bugs at: https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/issues/new[0m
+
+Warning: Permanently added '[127.0.0.1]:2231' (ED25519) to the list of known hosts.
