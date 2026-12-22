@@ -102,24 +102,8 @@ function buildBar(screen) {
     bar.hiding = "none";
     bar.height = 30;
 
-    // Panel Colorizer hides the continuous native panel background. Do not add
-    // panel/widgets color layers here: both render at once with applets-only
-    // floating and produce a full-width gray strip plus dark blocks behind
-    // individual applets. Plasma's own floating-applet surfaces provide the
-    // intended light/dark-aware glass treatment.
-    var colorizer = !repairing || knownWidgetTypes.includes("luisbocanegra.panel.colorizer")
-        ? bar.addWidget("luisbocanegra.panel.colorizer") : null;
-    if (colorizer) {
-        colorizer.currentConfigGroup = ["General"];
-        colorizer.writeConfig("configureFromAllWidgets", false);
-        colorizer.writeConfig("globalSettings", JSON.stringify({
-            "nativePanel": {
-                "background": { "enabled": false, "opacity": 0, "shadow": false },
-                "floatingDialogs": true
-            }
-        }));
-        colorizer.writeConfig("hideWidget", true);
-    }
+    // Tahoe Lite uses Plasma's native panel background. The Panel Colorizer
+    // widget is deliberately not part of this edition.
 
     bar.addWidget("org.kde.mac.tahoe.liquid.globalmenu");
     bar.addWidget("org.kde.plasma.panelspacer");

@@ -35,6 +35,8 @@ def test_installed_launcher_uses_edition_default_without_changing_source(
     defaults.write_text(json.dumps({"launcher_preset": preset, "wallpaper": wallpaper}))
     monkeypatch.setattr(launcher_defaults, "DEFAULTS_FILE", defaults)
     widget = repo / "src/offline/plasmoids" / launcher_defaults.LAUNCHER_ID
+    if not (widget / "contents/ui/MainView.qml").is_file():
+        pytest.skip("Lite launcher has no MainView.qml; edition fallback covered elsewhere")
     original = (widget / "contents/config/main.xml").read_bytes()
     original_view = (widget / "contents/ui/MainView.qml").read_bytes()
     monkeypatch.setattr(plasmoids, "DATA_HOME", tmp_path / "data")
@@ -1010,8 +1012,10 @@ def test_launcher_icons_repaint_after_theme_change(repo, tmp_path, launcher_popu
         (directory / "launcher-test.svg").write_text(
             f'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">'
             f'<rect width="{size}" height="32" fill="white"/></svg>')
-    source = (repo / "src/offline/plasmoids" / launcher_defaults.LAUNCHER_ID / "contents/ui" / delegate).read_text()
     ui = repo / "src/offline/plasmoids" / launcher_defaults.LAUNCHER_ID / "contents/ui"
+    if not (ui / delegate).is_file():
+        pytest.skip("Delegate belongs to the full launcher, not the lite launcher")
+    source = (ui / delegate).read_text()
     for name in ("LauncherIcon.qml", "WhiteInk.qml"):
         shutil.copy2(ui / name, tmp_path / name)
     start = source.index("LauncherIcon {")
@@ -1072,6 +1076,8 @@ Item {
 
 @pytest.fixture(scope="session")
 def clipboard_launcher_daemon(repo, tmp_path_factory):
+    if not (repo / "src/offline/clipboard/clipd").is_dir():
+        pytest.skip("Clipboard daemon is not part of the lite profile")
     build = tmp_path_factory.mktemp("clipboard-launcher-daemon")
     for command in (["cmake", "-S", str(repo / "src/offline/clipboard/clipd"), "-B", str(build)],
                     ["cmake", "--build", str(build), "-j2"]):
@@ -1083,6 +1089,8 @@ def clipboard_launcher_daemon(repo, tmp_path_factory):
 @pytest.mark.parametrize("edition,mode,preset", [("MacTahoe", "Light", 1), ("MacGoldenGate", "Dark", 2)])
 def test_clipboard_launcher_integration(repo, tmp_path, monkeypatch, launcher_popup_module,
                                        clipboard_launcher_daemon, edition, mode, preset):
+    if not (repo / "src/offline/clipboard/clipd").is_dir():
+        pytest.skip("Clipboard daemon is not part of the lite profile")
     pytest.importorskip("PyQt6.QtDBus")
     test_native_launcher_popup_presets(repo, tmp_path, monkeypatch, launcher_popup_module,
                                       preset, mode, edition, clipboard_launcher_daemon)

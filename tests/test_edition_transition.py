@@ -27,7 +27,6 @@ def transition(repo, sandbox, monkeypatch):
     monkeypatch.setattr(layout, "DATA_HOME", data)
     monkeypatch.setattr(plasmoids, "DATA_HOME", data)
     monkeypatch.setattr(plasmoids, "DEST_DIR", data / "plasma/plasmoids")
-    monkeypatch.setattr(layout, "_ensure_panel_colorizer", lambda: None)
     monkeypatch.setattr(layout, "_patch_plasmashellrc", lambda: None)
     monkeypatch.setattr(layout, "_discover_is_installed", lambda: False)
     monkeypatch.setattr(layout, "_wait_for_layout_install", lambda: True)

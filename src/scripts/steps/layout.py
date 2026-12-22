@@ -28,69 +28,13 @@ LAYOUT_SCRIPT = offline("layouts/mac-tahoe.js")
 LAYOUT_RESET = offline("layouts/default.js")
 DOCK_MIGRATION = offline("layouts/migrate-dock-preset.js")
 _DISCOVER_DESKTOP = "applications:org.kde.discover.desktop"
-COLORIZER_ID = "luisbocanegra.panel.colorizer"
-COLORIZER_SRC = offline("plasmoids") / COLORIZER_ID
 MAC_TASKS_ID = "org.kde.mac.tahoe.liquid.icontasks"
 DEFAULT_TASKS_ID = "org.kde.plasma.icontasks"
 _retired_panel_ids: set[int] = set()
 
 
-def _colorizer_dirs() -> list[Path]:
-    dirs = [DATA_HOME / "plasma/plasmoids" / COLORIZER_ID]
-    for base in ("/usr/local/share", "/usr/share"):
-        dirs.append(Path(base) / "plasma/plasmoids" / COLORIZER_ID)
-    return dirs
-
-
-def _colorizer_version(path: Path) -> tuple[int, ...] | None:
-    """Return a comparable version from a Panel Colorizer package."""
-    try:
-        version = json.loads(
-            (path / "metadata.json").read_text(encoding="utf-8")
-        )["KPlugin"]["Version"]
-    except (OSError, KeyError, TypeError, json.JSONDecodeError):
-        return None
-    if (
-        not isinstance(version, str)
-        or not re.fullmatch(r"\d+(?:\.\d+)*", version)
-    ):
-        return None
-    parts = tuple(int(part) for part in version.split("."))
-    return parts + (0,) * (3 - len(parts))
-
-
 def deps():
     return ["qdbus6:qt6-tools"]
-
-
-def _ensure_panel_colorizer() -> None:
-    # A user package shadows system packages, so check it first. Replace an
-    # outdated user copy; otherwise preserve an equal/newer installed release.
-    bundled_version = _colorizer_version(COLORIZER_SRC)
-    if bundled_version is None:
-        warn(tr('Panel Colorizer not installed — bundled metadata is invalid.'))
-        return
-
-    dirs = _colorizer_dirs()
-    dest = dirs[0]
-    user_version = _colorizer_version(dest)
-    if user_version is not None and user_version >= bundled_version:
-        ok(tr('Panel Colorizer'))
-        return
-
-    if user_version is None and not dest.exists():
-        for path in dirs[1:]:
-            installed_version = _colorizer_version(path)
-            if (
-                installed_version is not None
-                and installed_version >= bundled_version
-            ):
-                ok(tr('Panel Colorizer'))
-                return
-
-    if install_tree(COLORIZER_SRC, dest, tr('Panel Colorizer')):
-        return
-    warn(tr("Panel Colorizer not installed — top bar won't be transparent. Install manually from KDE Store."))
 
 
 def _evaluate_layout_script(script: str) -> bool:
@@ -291,8 +235,6 @@ def _restore_reserved_dock_space():
 def refresh_installed_packages():
     """Refresh installed packages and repair the legacy always-visible Dock in place."""
     _restore_reserved_dock_space()
-    if any(path.is_dir() for path in _colorizer_dirs()):
-        _ensure_panel_colorizer()
 
 
 def _dock_visibility_script(mode, required):
@@ -544,7 +486,6 @@ def set_top_bar() -> None:
     from installer_choices import selected
     choices = selected()
     if choices["panel"]:
-        _ensure_panel_colorizer()
         script = panel_repair_script(choices, bar_only=True)
     else:
         # Location alone is not ownership. Never delete a stock or third-party panel.
@@ -935,7 +876,6 @@ def install() -> None:
     # A failed rebuild must not leave a success marker from the previous run.
     _clear_layout_marker()
     remember_installed_edition(HOME, DATA_HOME / "plasma/plasmoids" / LAUNCHER_ID)
-    _ensure_panel_colorizer()
     if not LAYOUT_SCRIPT.is_file():
         fail(tr('Layout script not found — skipping'))
         return

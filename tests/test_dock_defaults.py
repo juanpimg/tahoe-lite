@@ -244,7 +244,6 @@ def test_fresh_install_preserves_existing_user_pins(monkeypatch):
     monkeypatch.setattr(layout, '_layout_has_any_theme_widget', lambda: False)
     monkeypatch.setattr(layout, '_clear_layout_marker', lambda: None)
     monkeypatch.setattr(layout, 'remember_installed_edition', lambda *args: None)
-    monkeypatch.setattr(layout, '_ensure_panel_colorizer', lambda: None)
     monkeypatch.setattr(layout, '_capture_pinned_launchers', lambda: ['applications:stock.desktop'])
     calls = []
     monkeypatch.setattr(layout, '_evaluate_layout_with_launchers', lambda path, pins, widget: calls.append(pins) or False)
@@ -497,7 +496,6 @@ for (let screen = 0; screen < screenCount; screen++) {
 def test_top_bar_opt_out_survives_repair_and_preserves_custom_panels(monkeypatch):
     scripts = []
     monkeypatch.setattr(layout, "evaluate_panel_transaction", lambda script: scripts.append(script) or True)
-    monkeypatch.setattr(layout, "_ensure_panel_colorizer", lambda: None)
     for enabled in (False, True):
         monkeypatch.setenv("MTTKDE_WIZARD_OPTIONS", json.dumps({"panel": enabled, "reset_layout": False}))
         layout.set_top_bar()

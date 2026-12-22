@@ -44,53 +44,6 @@ def _write_appletsrc(tmp_path, text):
     (cfg / "plasma-org.kde.plasma.desktop-appletsrc").write_text(text)
 
 
-def _write_colorizer(path, version):
-    path.mkdir(parents=True)
-    (path / "metadata.json").write_text(
-        f'{{"KPlugin": {{"Version": "{version}"}}}}\n'
-    )
-
-
-def test_ensure_panel_colorizer_upgrades_stale_user_copy(monkeypatch, tmp_path):
-    bundled = tmp_path / "bundled"
-    user = tmp_path / "user"
-    system = tmp_path / "system"
-    _write_colorizer(bundled, "7.3.0")
-    _write_colorizer(user, "7.0.1")
-    calls = []
-
-    monkeypatch.setattr(layout, "COLORIZER_SRC", bundled)
-    monkeypatch.setattr(layout, "_colorizer_dirs", lambda: [user, system])
-    monkeypatch.setattr(
-        layout, "install_tree",
-        lambda src, dest, label: calls.append((src, dest, label)) or True,
-    )
-
-    layout._ensure_panel_colorizer()
-
-    assert calls == [(bundled, user, "Panel Colorizer")]
-
-
-def test_ensure_panel_colorizer_preserves_newer_system_copy(monkeypatch, tmp_path):
-    bundled = tmp_path / "bundled"
-    user = tmp_path / "user"
-    system = tmp_path / "system"
-    _write_colorizer(bundled, "7.3.0")
-    _write_colorizer(system, "7.4.0")
-    calls = []
-
-    monkeypatch.setattr(layout, "COLORIZER_SRC", bundled)
-    monkeypatch.setattr(layout, "_colorizer_dirs", lambda: [user, system])
-    monkeypatch.setattr(
-        layout, "install_tree",
-        lambda *args: calls.append(args) or True,
-    )
-
-    layout._ensure_panel_colorizer()
-
-    assert calls == []
-
-
 def test_capture_dedups_and_drops_mactahoe(monkeypatch, tmp_path):
     monkeypatch.setattr(layout, "HOME", tmp_path)
     _write_appletsrc(tmp_path, _APPLETSRC)
@@ -149,11 +102,9 @@ def test_cli_layout_honors_saved_top_bar_opt_out(monkeypatch):
 def test_mac_layout_keeps_native_panel_surfaces():
     script = layout.LAYOUT_SCRIPT.read_text()
 
-    # Keep the full-width panel invisible and let Plasma draw its own
-    # light/dark-aware floating-applet surfaces. Custom panel/widget layers
-    # stack and recreate an opaque strip plus mismatched dark tiles.
-    assert ('"background": { "enabled": false, "opacity": 0, '
-            '"shadow": false }') in script
+    # Tahoe Lite deliberately keeps Plasma's native panel background and does
+    # not add the Panel Colorizer widget.
+    assert "luisbocanegra.panel.colorizer" not in script
     assert '"panel": {' not in script
     assert '"widgets": {' not in script
     assert '"custom": "#1c1c1e"' not in script
@@ -331,7 +282,6 @@ def test_patch_plasmashellrc_overwrites_stale_opacity_value(
 def _quiet_layout_install(monkeypatch, tmp_path):
     monkeypatch.setattr(layout, "HOME", tmp_path)
     monkeypatch.setattr(layout, "DATA_HOME", tmp_path / ".local/share")
-    monkeypatch.setattr(layout, "_ensure_panel_colorizer", lambda: None)
     monkeypatch.setattr(layout, "_patch_plasmashellrc", lambda: None)
     monkeypatch.setattr(layout, "ok", lambda message: None)
     monkeypatch.setattr(layout, "warn", lambda message: None)

@@ -84,6 +84,9 @@ def remember_installed_edition(home: Path, package: Path) -> None:
     record, so a package without a matching marker makes the record unknown.
     """
     installed = _package_edition(package)
+    if installed is None:
+        marker = _package_marker(package)
+        installed = marker if marker in ("MacTahoe", "MacGoldenGate", "unknown") else None
     if applied_edition(home) is not None:
         if installed is None or _package_marker(package) == installed:
             return
@@ -110,13 +113,16 @@ def apply_launcher_default(package: Path) -> None:
     config.write_text(updated)
     view = package / "contents/ui/MainView.qml"
     edition = edition_name()
-    golden_gate = edition == "MacGoldenGate"
-    updated, count = re.subn(
-        r'(readonly property bool goldenGateEdition: )(?:true|false)',
-        lambda match: match[1] + str(golden_gate).lower(),
-        view.read_text(),
-    )
-    if count != 1:
-        raise ValueError(tr("Launcher package lacks edition appearance support"))
-    view.write_text(updated)
+    if view.is_file():
+        golden_gate = edition == "MacGoldenGate"
+        updated, count = re.subn(
+            r'(readonly property bool goldenGateEdition: )(?:true|false)',
+            lambda match: match[1] + str(golden_gate).lower(),
+            view.read_text(),
+        )
+        if count != 1:
+            raise ValueError(tr("Launcher package lacks edition appearance support"))
+        view.write_text(updated)
+    elif not (package / "contents/ui/main.qml").is_file():
+        raise ValueError(tr("Launcher package lacks both MainView.qml and main.qml"))
     (package / EDITION_MARKER).write_text(edition + "\n")

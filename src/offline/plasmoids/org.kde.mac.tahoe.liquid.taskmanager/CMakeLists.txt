@@ -90,7 +90,14 @@ foreach(artwork IN LISTS DOCK_ARTWORK)
     file(RELATIVE_PATH alias "${CMAKE_CURRENT_SOURCE_DIR}/contents" "${artwork}")
     set_source_files_properties("${artwork}" PROPERTIES QT_RESOURCE_ALIAS "${alias}")
 endforeach()
-qt_target_qml_sources(org.kde.mac.tahoe.liquid.taskmanager RESOURCES ${DOCK_ARTWORK})
+
+# AudioStream.qml loads symbols/speaker*.svg relative to its own resource path.
+file(GLOB_RECURSE TASKMANAGER_SYMBOLS CONFIGURE_DEPENDS contents/ui/symbols/*.svg)
+foreach(symbol IN LISTS TASKMANAGER_SYMBOLS)
+    file(RELATIVE_PATH alias "${CMAKE_CURRENT_SOURCE_DIR}/contents/ui" "${symbol}")
+    set_source_files_properties("${symbol}" PROPERTIES QT_RESOURCE_ALIAS "${alias}")
+endforeach()
+qt_target_qml_sources(org.kde.mac.tahoe.liquid.taskmanager RESOURCES ${DOCK_ARTWORK} ${TASKMANAGER_SYMBOLS})
 
 kconfig_add_kcfg_files(org.kde.mac.tahoe.liquid.taskmanager
     kactivitymanagerd_plugins_settings.kcfgc
