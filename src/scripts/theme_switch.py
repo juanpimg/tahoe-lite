@@ -99,7 +99,7 @@ def personalization() -> dict:
         result["material_blend"] = saved["material_blend"]
     choice = saved.get("wallpaper")
     path = saved.get("wallpaper_path", "")
-    if (choice in (*WALLPAPER_PAIRS, "custom", "keep") and isinstance(path, str)
+    if (choice in (*WALLPAPER_CHOICES, "custom", "keep") and isinstance(path, str)
             and "\0" not in path and len(path) <= 4096 and (choice != "custom" or os.path.isabs(path))):
         result.update(wallpaper=choice, wallpaper_path=path, wallpaper_explicit=True)
     return result
@@ -755,6 +755,17 @@ WALLPAPER_PAIRS = {
     "tahoe": ("MacTahoe", "MacTahoe"),
 }
 LEGACY_WALLPAPER_PACKAGES = {}
+
+# Presets offered by the full installer. Lite ships only the Tahoe pack, but a
+# saved choice must remain valid; _wallpaper_path() resolves it to the bundled
+# fallback instead of failing validation.
+LEGACY_WALLPAPER_CHOICES = (
+    "golden", "exuma", "prism", "iridescence", "big-sur-iridescence",
+    "sequoia", "sonoma", "ventura", "macos", "big-sur", "landscape",
+    "landscape-evening", "beach-dawn", "beach-day", "beach-night",
+    "anime-coast", "anime-village", "anime-city", "anime-meadow", "anime-moon",
+)
+WALLPAPER_CHOICES = (*WALLPAPER_PAIRS, *LEGACY_WALLPAPER_CHOICES)
 
 
 def _selected_wallpaper() -> str | None:

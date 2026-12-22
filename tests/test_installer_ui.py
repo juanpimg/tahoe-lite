@@ -825,6 +825,8 @@ def test_update_status_reports_available_when_remote_is_newer(
     can never disagree."""
     monkeypatch.setattr(installer_ui_module, "read_version", lambda: "0.20.1")
     monkeypatch.setattr(installer_ui_module, "fetch_latest_release", lambda **kwargs: "0.21.0")
+    import cli
+    monkeypatch.setattr(cli, "_official_checkout", lambda: True)
 
     status = installer_ui_module.update_status()
 
@@ -853,6 +855,8 @@ def test_update_status_not_available_when_on_latest(
         installer_ui_module, monkeypatch):
     monkeypatch.setattr(installer_ui_module, "read_version", lambda: "0.21.0")
     monkeypatch.setattr(installer_ui_module, "fetch_latest_release", lambda **kwargs: "0.21.0")
+    import cli
+    monkeypatch.setattr(cli, "_official_checkout", lambda: True)
 
     status = installer_ui_module.update_status()
 
@@ -866,6 +870,8 @@ def test_update_status_unreachable_when_fetch_returns_none(
     surface a banner and must never raise."""
     monkeypatch.setattr(installer_ui_module, "read_version", lambda: "0.20.1")
     monkeypatch.setattr(installer_ui_module, "fetch_latest_release", lambda **kwargs: None)
+    import cli
+    monkeypatch.setattr(cli, "_official_checkout", lambda: True)
 
     status = installer_ui_module.update_status()
 

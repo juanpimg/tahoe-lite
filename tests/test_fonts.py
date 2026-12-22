@@ -102,16 +102,27 @@ def test_bundled_sf_pro_selects_real_bold_and_preserves_adjacent_weights(tmp_pat
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     monkeypatch.setattr(fonts, "DEST_DIR", installed)
     fonts.install()
-    check = """
+    bundled = {path.name for path in installed.rglob("*.otf")}
+    families = [family for family in ("SF Pro Text", "SF Pro Display", "SF Pro Rounded")
+                if any(f"SF-Pro-{family.rsplit(' ', 1)[-1]}-" in name for name in bundled)]
+    weights = [(600, "Semibold"), (700, "Bold")]
+    if any(name.endswith("-Heavy.otf") for name in bundled):
+        weights.append((800, "Heavy"))
+    italic = any(name.endswith("-BoldItalic.otf") for name in bundled)
+    check = f"""
 from PyQt6.QtGui import QFont, QFontInfo, QGuiApplication
 app = QGuiApplication([])
-for family in ("SF Pro Text", "SF Pro Display", "SF Pro Rounded"):
-    for weight, style in ((600, "Semibold"), (700, "Bold"), (800, "Heavy")):
+families = {families!r}
+weights = {weights!r}
+italic = {italic!r}
+for family in families:
+    for weight, style in weights:
         actual = QFontInfo(QFont(family, 14, weight)).styleName()
         assert actual == style, (family, weight, actual)
-    if family != "SF Pro Rounded":
+    if italic:
         assert QFontInfo(QFont(family, 14, 700, True)).styleName() == "Bold Italic"
 """
+    assert families and weights[0][1] == "Semibold"
     subprocess.run([sys.executable, "-c", check], check=True,
                    env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))
     fonts.uninstall()

@@ -12,7 +12,7 @@ import runpy
 
 import pytest
 
-from installer_choices import WALLPAPERS, validate
+from installer_choices import validate
 import theme_switch
 from steps import theme_switch as step
 from steps import wallpapers
@@ -27,6 +27,8 @@ def test_edition_selects_bundled_light_dark_package(repo, tmp_path, monkeypatch,
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.delenv("MTTKDE_WIZARD_OPTIONS", raising=False)
     expected = repo / "src/offline/wallpapers" / package
+    if not expected.is_dir():
+        pytest.skip(f"{package} wallpaper pack is not part of this edition")
     for mode in ("light", "dark"):
         assert theme_switch._wallpaper_path(mode) == expected
     for folder in ("images", "images_dark"):
@@ -43,7 +45,7 @@ def test_invalid_defaults_fall_back_safely(tmp_path, monkeypatch, raw):
     assert theme_switch.default_wallpaper() == "MacTahoe"
 
 
-@pytest.mark.parametrize("choice", WALLPAPERS)
+@pytest.mark.parametrize("choice", tuple(theme_switch.WALLPAPER_PAIRS))
 def test_wallpaper_pairs_match_the_picker_and_appearance_switcher(repo, monkeypatch, choice):
     from PIL import Image
 
@@ -54,7 +56,7 @@ def test_wallpaper_pairs_match_the_picker_and_appearance_switcher(repo, monkeypa
     monkeypatch.setenv("MTTKDE_WIZARD_OPTIONS", json.dumps(validate({"wallpaper": choice})))
     variant_hashes = []
     preview_hashes = []
-    for mode, package_id in zip(("light", "dark"), WALLPAPERS[choice]):
+    for mode, package_id in zip(("light", "dark"), theme_switch.WALLPAPER_PAIRS[choice]):
         package = offline / "wallpapers" / package_id
         assert theme_switch._wallpaper_path(mode) == package
         assert theme_switch._wallpaper_image_is_theme_managed(package.as_uri())
@@ -78,6 +80,8 @@ def test_wallpaper_pairs_match_the_picker_and_appearance_switcher(repo, monkeypa
 
 def test_sonoma_keeps_its_pair_for_legacy_wallpaper_state(repo, tmp_path, monkeypatch):
     offline = repo / "src/offline"
+    if not (offline / "wallpapers/MacHeritage-Sonoma").is_dir():
+        pytest.skip("lite ships only the Tahoe wallpaper pack")
     monkeypatch.setenv("XDG_DATA_HOME", str(offline))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
     monkeypatch.delenv("MTTKDE_WIZARD_OPTIONS", raising=False)

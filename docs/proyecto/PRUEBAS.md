@@ -17,6 +17,18 @@ Incluye contratos de estabilidad, layout, launcher, plasmoids, estáticos,
 caché de componentes, CLI y Spotlight nativo. Es el comando que debe pasar
 antes de cada commit.
 
+## Perfil lite de la suite completa
+
+```bash
+./test-lite-full
+```
+
+Ejecuta `pytest tests` con `MTTKDE_TEST_PROFILE=lite`, que omite las suites
+de features desactivadas y de la edición Golden Gate según
+`tests/lite_profile.py`. La suite completa sin la variable sigue disponible
+para comparar con el proyecto original. Motivos de cada exclusión y la
+medición de cachegen: `FASE-2-Y-4-2026-12-22.md`.
+
 ## Entorno rápido: Xvfb + probes QML
 
 Requisitos ya instalados en este equipo:

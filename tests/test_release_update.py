@@ -119,6 +119,7 @@ def test_explicit_update_uses_highest_recommended_release(monkeypatch, capsys, t
     assert cli.fetch_latest_release() == "0.86.10"
     monkeypatch.setattr(installer_ui, "drop_root_to_invoking_user", lambda: 0)
     monkeypatch.setattr(cli, "read_version", lambda: "0.87.0")
+    monkeypatch.setattr(cli, "_official_checkout", lambda: True)
     assert installer_ui.main(["--update"]) == 0
     assert "no newer release" in capsys.readouterr().out
 

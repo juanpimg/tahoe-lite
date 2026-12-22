@@ -163,8 +163,11 @@ def test_installed_helpers_embed_catalogs_as_one_json_string(repo):
 
 
 def test_launcher_categories_do_not_depend_on_translated_names(repo):
-    source = (repo / "src/offline/plasmoids/org.kde.mac-tahoe-liquid-kde.launcher"
-              / "contents/ui/AllAppsList.qml").read_text()
+    apps_list = (repo / "src/offline/plasmoids/org.kde.mac-tahoe-liquid-kde.launcher"
+                 / "contents/ui/AllAppsList.qml")
+    if not apps_list.is_file():
+        pytest.skip("lite launcher uses the native Spotlight model")
+    source = apps_list.read_text()
     assert "instanceof Kicker.RecentUsageModel" in source
     assert 'i18n("Suggestions")' in source
     assert "!c.isSuggestions" in source
@@ -228,6 +231,8 @@ def test_boot_password_fallback_uses_selected_language(repo, sandbox, monkeypatc
 
     monkeypatch.setattr(plymouth, "sudo_install_tree", inspect_staged)
     original = repo / "src/offline/plymouth/MacTahoeLiquidKde/MacTahoeLiquidKde.script"
+    if not original.is_file():
+        pytest.skip("plymouth assets are disabled in this edition")
     source = original.read_text()
     plymouth.install()
     prompt = json.dumps(localization.tr("Password:"), ensure_ascii=False)

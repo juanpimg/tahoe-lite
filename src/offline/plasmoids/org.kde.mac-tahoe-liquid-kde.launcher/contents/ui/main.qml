@@ -13,6 +13,10 @@ import org.kde.plasma.plasma5support as P5Support
 PlasmoidItem {
     id: kicker
 
+    // Edition marker kept in the lite launcher (no MainView.qml) so the
+    // installer can detect and migrate between editions.
+    readonly property bool goldenGateEdition: false
+
     // Prefer a full-thickness cell, but share compression with task cells
     // when the panel runs out of space.
     NativeLauncher.DockCell {

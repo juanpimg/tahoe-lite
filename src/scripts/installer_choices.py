@@ -18,7 +18,7 @@ from desktop_widget_settings import NAMES as DESKTOP_WIDGET_NAMES
 from boot_icons import LABELS as BOOT_ICONS
 from accent_colors import COLORS
 from launcher_defaults import edition_name
-from theme_switch import COMPONENT_SCALES, migrate_component_scales, icon_appearance, WALLPAPER_PAIRS as WALLPAPERS, _appearance_kconfig, _named_mode, _read_appearance_state
+from theme_switch import COMPONENT_SCALES, migrate_component_scales, icon_appearance, WALLPAPER_CHOICES as WALLPAPERS, _appearance_kconfig, _named_mode, _read_appearance_state
 
 from material_templates import LEGACY_STYLES, PRESETS as GLASS_PRESETS, validate_material
 
@@ -36,6 +36,7 @@ ENUMS = {
     # Light/dark variant of the icons, independent of the appearance (macOS).
     "icon_appearance": ("auto", "light", "dark"),
     "color": tuple(COLORS),
+    # Lite ships only the Tahoe pack, but saved legacy presets must validate.
     "wallpaper": (*WALLPAPERS, "keep", "custom"),
     "launcher": ("tahoe", "keep"),
     "files": ("nautilus", "dolphin", "keep"),

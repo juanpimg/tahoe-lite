@@ -90,6 +90,10 @@ def test_installer_round_trip_replaces_other_edition_and_preserves_same_edition(
 @pytest.mark.parametrize("first", ["MacTahoe", "MacGoldenGate"])
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_wallpaper_round_trip_updates_managed_screen_only(repo, sandbox, monkeypatch, first, mode):
+    packs = [name for name in ("MacTahoe", "MacGoldenGate")
+             if (repo / "src/offline/wallpapers" / name).is_dir()]
+    if first not in packs or len(packs) < 2:
+        pytest.skip("lite ships a single wallpaper pack; edition round-trip needs two")
     monkeypatch.setattr(theme_switch, "__file__", str(sandbox / "theme_switch.py"))
     monkeypatch.setenv("XDG_DATA_HOME", str(repo / "src/offline"))
     monkeypatch.setenv("FEAT_WALLPAPERS", "true")
@@ -120,11 +124,11 @@ def test_invalid_edition_state_stops_before_replacing_package(transition, sandbo
     path = defaults.edition_state_file(sandbox)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("damaged")
-    before = (installed / "contents/ui/MainView.qml").read_bytes()
+    before = (installed / "contents/ui/main.qml").read_bytes()
     select(2)
     with pytest.raises(ValueError, match="Invalid launcher edition state"):
         plasmoids._install_launcher_package(widget)
-    assert (installed / "contents/ui/MainView.qml").read_bytes() == before
+    assert (installed / "contents/ui/main.qml").read_bytes() == before
 
 
 def test_failed_package_copy_keeps_outgoing_edition_for_retry(transition, sandbox, monkeypatch):

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Perfil lite de la suite completa: omite los módulos cuyas features esta
+# edición desactiva (tests/lite_profile.py) y conserva el resto del recorrido.
+# Úsalo antes de publicar; ./test-lite sigue siendo el gate rápido.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+args=("$@")
+if [ ${#args[@]} -eq 0 ]; then
+    args=(-q)
+fi
+
+exec env LC_ALL=C LANG=C MTTKDE_TEST_PROFILE=lite python3 -m pytest tests "${args[@]}"

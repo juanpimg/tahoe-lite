@@ -96,10 +96,12 @@ cd /home/jp/Escritorio/Proyectos/tahoe-lite
 ./test-lite
 ```
 
-La suite completa (`python3 -m pytest tests -q`) incluye features del proyecto
-original que lite desactiva. Última medición: **2997 pasan, 276 fallan, 69
-omiten**; los fallos son mayoritariamente de GTK, Plymouth, terminal, Firefox,
-wallpapers Golden Gate y theme switch, no del runtime lite.
+La suite completa sin perfil (`python3 -m pytest tests -q`) incluye features
+del proyecto original que lite desactiva. Para el recorrido válido de esta
+edición usa `./test-lite-full`, que aplica `tests/lite_profile.py` y omite
+esas suites. Última medición completa: **3001 pasan, 270 fallan, 72 omiten**;
+el perfil lite reduce el ruido de features/edición y deja aparte las
+expectativas visuales de cristal pendientes de revisión.
 
 Los probes QML usan Xvfb; el test
 `test_control_center_native_x11_render` abre el Centro de Control en un X

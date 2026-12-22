@@ -59,12 +59,17 @@ def record_applied_edition(home: Path, edition: str) -> None:
 
 
 def _package_edition(package: Path) -> str | None:
-    try:
-        text = (package / "contents/ui/MainView.qml").read_text()
-    except FileNotFoundError:
-        return None
-    match = re.search(r"readonly property bool goldenGateEdition: (true|false)", text)
-    return ("MacGoldenGate" if match[1] == "true" else "MacTahoe") if match else "unknown"
+    for name in ("MainView.qml", "main.qml"):
+        try:
+            text = (package / "contents/ui" / name).read_text()
+        except FileNotFoundError:
+            continue
+        match = re.search(r"readonly property bool goldenGateEdition: (true|false)", text)
+        if match:
+            return "MacGoldenGate" if match[1] == "true" else "MacTahoe"
+        # An older launcher without edition support is explicitly unknown.
+        return "unknown"
+    return None
 
 
 def _package_marker(package: Path) -> str | None:
@@ -83,15 +88,21 @@ def remember_installed_edition(home: Path, package: Path) -> None:
     Releases before edition tracking replace the package without updating the
     record, so a package without a matching marker makes the record unknown.
     """
+    current = applied_edition(home)
     installed = _package_edition(package)
+    marker = _package_marker(package)
     if installed is None:
-        marker = _package_marker(package)
+        # Lite launchers keep the edition flag in main.qml; only a package that
+        # carries no verifiable edition at all falls back to its marker.
         installed = marker if marker in ("MacTahoe", "MacGoldenGate", "unknown") else None
-    if applied_edition(home) is not None:
-        if installed is None or _package_marker(package) == installed:
-            return
-        installed = "unknown"
-    record_applied_edition(home, installed or "unknown")
+    if current is None:
+        record_applied_edition(home, installed or "unknown")
+        return
+    # A package that agrees with its own marker is a successfully staged
+    # edition; keep the outgoing record until layout.install() confirms it.
+    if installed is not None and marker == installed:
+        return
+    record_applied_edition(home, "unknown")
 
 
 def default_launcher_preset() -> int:
@@ -111,18 +122,24 @@ def apply_launcher_default(package: Path) -> None:
     if count != 1:
         raise ValueError(tr("Launcher package lacks edition preset support"))
     config.write_text(updated)
-    view = package / "contents/ui/MainView.qml"
     edition = edition_name()
-    if view.is_file():
-        golden_gate = edition == "MacGoldenGate"
-        updated, count = re.subn(
-            r'(readonly property bool goldenGateEdition: )(?:true|false)',
-            lambda match: match[1] + str(golden_gate).lower(),
-            view.read_text(),
-        )
-        if count != 1:
-            raise ValueError(tr("Launcher package lacks edition appearance support"))
+    view = package / "contents/ui/MainView.qml"
+    required = True
+    if not view.is_file():
+        # Lite launchers use main.qml. Older lite packages may predate the
+        # edition flag, so it is optional there.
+        view = package / "contents/ui/main.qml"
+        required = False
+        if not view.is_file():
+            raise ValueError(tr("Launcher package lacks both MainView.qml and main.qml"))
+    golden_gate = edition == "MacGoldenGate"
+    updated, count = re.subn(
+        r'(readonly property bool goldenGateEdition: )(?:true|false)',
+        lambda match: match[1] + str(golden_gate).lower(),
+        view.read_text(),
+    )
+    if count == 1:
         view.write_text(updated)
-    elif not (package / "contents/ui/main.qml").is_file():
-        raise ValueError(tr("Launcher package lacks both MainView.qml and main.qml"))
+    elif required:
+        raise ValueError(tr("Launcher package lacks edition appearance support"))
     (package / EDITION_MARKER).write_text(edition + "\n")

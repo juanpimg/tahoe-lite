@@ -527,3 +527,15 @@ def launcher_popup_module(repo, tmp_path_factory):
                             capture_output=True, text=True, timeout=240)
     assert result.returncode == 0, result.stdout + result.stderr
     return build / "bin"
+
+def pytest_collection_modifyitems(config, items):
+    """Apply the lite profile only when asked; the full suite is unchanged."""
+    if os.environ.get("MTTKDE_TEST_PROFILE") != "lite":
+        return
+    from tests.lite_profile import skipped_modules
+
+    reasons = skipped_modules()
+    for item in items:
+        reason = reasons.get(Path(str(item.fspath)).name)
+        if reason:
+            item.add_marker(pytest.mark.skip(reason=reason))
