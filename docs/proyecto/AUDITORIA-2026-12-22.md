@@ -303,3 +303,23 @@ Se conserva a propósito:
 - Los pasos y tests de features opcionales del proyecto original, para no romper la compatibilidad con upstream; están desactivados por `features.json`.
 - La fuente de `luisbocanegra.panel.colorizer`, aunque no se instala ni se añade a ningún layout lite.
 - El aviso de `KPlugin.Id` en los `.so`: el preflight y los tests del proyecto lo necesitan.
+
+## 11. Validación en VM KDE neon (2026-12-22)
+
+- Base preparada y sellada en `build/vm-cache/prepared/neon` (~13 GB).
+- `tests/vm/qualify.py neon` completó las fases `mount-source`, `prepare`,
+  `baseline`, `screen-unlocked`, `apps-profile`, `resolution` e **`install`**
+  (204,5 s, exit 0). Todos los cambios de lite se instalaron y la verificación
+  del instalador dio OK: iconos, color, cursor, tema Plasma y decoración.
+- La fase `dark` falló porque el probe completo exige GTK
+  `MacTahoeLiquidKde-Dark`; lite desactiva GTK (`features.json: gtk=false`).
+  El probe también exige `liquidglass`, desactivado en lite. Es una
+  incompatibilidad del harness full-edition, no un fallo del runtime lite.
+- Se corrigió el harness `./vm`: `--prepared` ya permite `VM_NET_RESTRICT=off`
+  explícito para cualificación (por defecto sigue restringido).
+- La red del invitado necesita ruta `default via 10.0.2.2 dev ens3`, DNS
+  `10.0.2.3` y `nsswitch.conf` con `hosts: files dns`; documentado en
+  `PRUEBAS.md`.
+- Se añadió al layout lite la escritura de `previews=false` y `popups=false`
+  en los containments Folder View, con prueba de regresión, para que una
+  instalación limpia también use un solo `kioworker`.

@@ -117,3 +117,8 @@ journalctl --user -u plasma-plasmashell.service --since "10 minutes ago" \
 
 Objetivo: sin `empty dialog`, sin `invalid window`, sin `fatal`, sin
 `Binding loop` y sin `speaker.svg`.
+
+Resultado de la pasada real en la base neon: la fase **install** pasó
+(204 s) y la verificación de iconos, color, cursor, tema Plasma y decoración
+salió OK. La fase **dark** del harness completo falla porque exige GTK y
+`liquidglass`, desactivados en lite; no es una regresión del perfil lite.

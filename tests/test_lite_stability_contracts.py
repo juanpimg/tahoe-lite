@@ -93,3 +93,27 @@ def test_look_and_feel_layouts_do_not_add_panel_colorizer():
         qml = (REPO / "src" / "offline" / "look-and-feel" / name / "contents" / "layouts" /
                "org.kde.plasma.desktop-layout.js").read_text()
         assert "luisbocanegra.panel.colorizer" not in qml, name
+
+
+def test_layout_disables_desktop_previews(monkeypatch, tmp_path):
+    from steps import layout
+
+    config_home = tmp_path / "config"
+    config_home.mkdir()
+    (config_home / "plasma-org.kde.plasma.desktop-appletsrc").write_text(
+        "[Containments][1]\nplugin=org.kde.plasma.folder\nlastScreen=0\n"
+        "[Containments][7]\nplugin=org.kde.panel\n"
+    )
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
+    monkeypatch.setattr(layout, "HOME", tmp_path)
+    calls = []
+    monkeypatch.setattr(layout, "kw_write", lambda *args: calls.append(args) or True)
+
+    layout.configure_desktop_previews()
+
+    for key in ("previews", "popups"):
+        assert ("--file", "plasma-org.kde.plasma.desktop-appletsrc",
+                "--group", "Containments", "--group", "1",
+                "--group", "Configuration", "--group", "General",
+                "--key", key, "false") in calls, (key, calls)
+    assert not any("7" in call for call in calls)

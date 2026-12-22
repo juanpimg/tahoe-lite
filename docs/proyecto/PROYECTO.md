@@ -31,9 +31,17 @@ Estable en lo esencial:
   reposo en vez de 6.
 - Basura de Git limpia: `.git` bajó de ~915 MB a ~518 MB.
 
+Validación VM:
+
+- Base KDE neon sellada en `build/vm-cache/prepared/neon`.
+- `qualify.py` pasó la fase de instalación (verificación de iconos, color,
+  cursor, tema Plasma y decoración). La fase `dark` del harness completo no
+  aplica a lite porque exige GTK y `liquidglass`, desactivados aquí.
+
 Pendiente:
 
-- Validación de integración en la VM QEMU/KDE neon: base sellada en `build/vm-cache/prepared/neon`; `qualify.py` en ejecución.
+- Si se quiere una cualificación VM 100 % lite, adaptar los probes para
+  ignorar GTK/Liquid Glass.
 - Decidir si se recortan iconos, fuentes o wallpapers (requiere aprobación
   visual).
 - El aviso de `KPlugin.Id` en los `.so` se acepta: el preflight del proyecto

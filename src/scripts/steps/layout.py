@@ -75,6 +75,30 @@ def _appletsrc() -> Path:
     return config_home / "plasma-org.kde.plasma.desktop-appletsrc"
 
 
+def configure_desktop_previews() -> None:
+    """Lite: no Folder View previews/popups; avoids one KIO worker per folder."""
+    appletsrc = _appletsrc()
+    try:
+        text = appletsrc.read_text(encoding="utf-8")
+    except OSError:
+        return
+    for match in re.finditer(r"^\[Containments\]\[(\d+)\]\n([^\[]*)", text, re.MULTILINE):
+        body = match.group(2).splitlines()
+        if "plugin=org.kde.plasma.folder" not in body:
+            continue
+        containment = match.group(1)
+        for group in (("Containments", containment, "Configuration", "General"),
+                      ("Containments", containment, "General")):
+            for key in ("previews", "popups"):
+                args = ["--file", "plasma-org.kde.plasma.desktop-appletsrc"]
+                for part in group:
+                    args += ["--group", part]
+                args += ["--key", key, "false"]
+                if not kw_write(*args):
+                    warn(tr("Could not disable desktop previews for containment {id}", id=containment))
+                    return
+
+
 def _capture_pinned_launchers() -> list[str]:
     """User-pinned launchers from appletsrc, deduped in order; MacTahoe's
     own plasmoids are dropped so a reinstall doesn't double them."""
@@ -888,6 +912,7 @@ def install() -> None:
         _retired_panel_ids.update(previous_panels)
         record_applied_edition(HOME, edition_name())
         _mark_layout_installed()
+        configure_desktop_previews()
         ok(tr("Layout installed (kept {count} pinned apps)", count=len(pins)) if pins
            else tr("Layout installed"))
     else:

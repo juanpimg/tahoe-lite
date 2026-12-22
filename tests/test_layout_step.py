@@ -283,6 +283,7 @@ def _quiet_layout_install(monkeypatch, tmp_path):
     monkeypatch.setattr(layout, "HOME", tmp_path)
     monkeypatch.setattr(layout, "DATA_HOME", tmp_path / ".local/share")
     monkeypatch.setattr(layout, "_patch_plasmashellrc", lambda: None)
+    monkeypatch.setattr(layout, "kw_write", lambda *args: True)
     monkeypatch.setattr(layout, "ok", lambda message: None)
     monkeypatch.setattr(layout, "warn", lambda message: None)
     monkeypatch.setattr(layout.time, "sleep", lambda seconds: None)
