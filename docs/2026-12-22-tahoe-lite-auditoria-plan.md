@@ -127,7 +127,7 @@ Con `theme_mode: dark` el timer no se programa, pero `theme_switch` sigue ejecut
 - Ahora mismo no hay unidades systemd ni autostart activos, lo cual es correcto.
 - El código de `steps/theme_switch.py` sigue instalando el binario y tiene lógica de watcher/servicio.
 
-Plan: para lite, saltar la instalación del binario y de cualquier unidad/autostart; si se quiere conservar la posibilidad de cambiar tema, dejarlo como opción explícita. Comprobar que no quedan unidades ni procesos.
+**Implementado:** `should_install()` solo devuelve verdadero con `theme_mode() == "auto"`. En modo fijo, `install()` ejecuta la limpieza de unidades/cron/autostart y retira el binario anterior en vez de reinstalarlo. En este equipo ya no queda `~/.local/bin/mac-tahoe-theme-switch`, ni unidades, ni autostart. Si en el futuro se quiere cambio manual de tema, habrá que reinstalarlo como opción explícita.
 
 ### 4.7 Instalador y atomicidad — P2
 
@@ -271,12 +271,13 @@ Implementado y verificado en local:
 - El backend compiló e instaló taskmanager/globalmenu; el Centro de Control abre en 486,4×755,2 y no aparecen `empty dialog`, `invalid window` ni errores fatales.
 - Los sliders de AudioView/DisplayView ya no muestrean el fondo dentro de su binding: usan `palette.windowText` (blanco en oscuro, negro en claro). Medición: **0 `Binding loop` al abrir y 0 durante los 4 s siguientes**, frente a ~426 antes.
 - `layout.py` conserva su `deps()` con `qdbus6:qt6-tools`; se restauró tras detectar que el borrado del bloque colorizer se lo había llevado por delante.
-- `theme_switch` se mantiene como está: no tiene unidades ni autostart activos y retirar el binario podría quitar el cambio manual de tema; se revisará en otra fase.
+- `theme_switch` queda desactivado en modo fijo: se retiró el binario y el instalador ya no lo reinstala; no hay unidades ni autostart.
+- `git gc --prune=now` recuperó la basura de Git: `.git` bajó de 915 MB a ~517 MB y `size-garbage` quedó en 0. También se limpiaron los `__pycache__` de `src/` y `tests/`.
 - El aviso de `KPlugin.Id` en el `.so` sigue ahí; se acepta porque el preflight y los tests del proyecto lo necesitan. La alternativa sería un refactor del instalador, no un cambio de una línea.
 - Pruebas focalizadas: 75 pasadas y 36 omitidas (`test_lite_stability_contracts`, `test_layout_step`, `test_launcher_presets`, `test_plasmoids_step`).
 - Fallos preexistentes del perfil completo que no se han tocado: `test_static` (versión `0.1.0-lite` no semver, lista de features y assets GTK), `test_preflight` (entorno sin qmake6), `test_dock_defaults` (falta PIL) y algunos casos de `test_edition_transition`/clipboard que dependen de piezas retiradas del lite.
 
 Pendiente de este lote:
 
-- La limpieza de `.git` (394 MB de basura) y de assets no se ha ejecutado todavía.
+- No se han tocado iconos, fuentes ni wallpapers: cualquier reducción de assets necesita una decisión visual aparte.
 - Los cambios están en un commit local; el push a `origin/main` queda pendiente de tu confirmación.

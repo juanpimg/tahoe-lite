@@ -313,12 +313,23 @@ def _teardown_gtk_sync_autostart() -> None:
     except OSError: pass
 
 
+def should_install() -> bool:
+    """Only the automatic light/dark mode needs the installed switcher."""
+    return theme_mode() == "auto"
+
+
 def install() -> None:
     # 0.36.x-0.38.x installed a portal watcher that could replay a stale
     # appearance value over the scheduled/install target. It is no longer part
     # of the product: kill it and remove its autostart on every upgrade.
     stop_gtk_sync_watcher()
     _teardown_gtk_sync_autostart()
+
+    if not should_install():
+        # Tahoe Lite pins light/dark. Remove a switcher left by an older
+        # install instead of reinstalling a binary that nothing should call.
+        uninstall()
+        return
 
     BIN_DEST.parent.mkdir(parents=True, exist_ok=True)
     options = {}
