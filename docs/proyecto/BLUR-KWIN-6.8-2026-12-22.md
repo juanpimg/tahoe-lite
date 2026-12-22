@@ -53,10 +53,14 @@ translúcido pero el texto de detrás queda nítido (sin blur).
 
 - Código y test de contrato: `tests/test_lite_stability_contracts.py::
   test_style_plugin_requests_native_blur_for_translucent_quick_windows`.
-- El plugin instalado en `/usr/lib/qt6/plugins/styles/libmactahoestyle.so`
-  pertenece a root y este entorno no tiene sudo sin contraseña. Para aplicarlo
-  en la sesión viva hay que reinstalar el componente `kvantum`/`menu-style`
-  con el instalador (pide autenticación) y reiniciar las apps afectadas o la
-  sesión. Hasta entonces, el diálogo abierto seguirá con el plugin antiguo.
 - Prueba aislada: el plugin compilado en `build/temporal/menu-style-build` se
   cargó con `QT_PLUGIN_PATH` en el KWin virtual y envió `set_blur_region`.
+- **Aplicado en el host el 2026-12-22 23:52**: compilado en Release,
+  sustituido atómicamente `/usr/lib/qt6/plugins/styles/libmactahoestyle.so`
+  (SHA-256 `41d3ae91acf91d2662a009c65bd86013f9d952e28eb09b3460d7ed958f9b464c`)
+  y reiniciado `plasma-polkit-agent.service` (PID 724247, active). El
+  diálogo de la captura se había aceptado y cerrado a las 23:27, así que el
+  reinicio no canceló ninguna autenticación.
+- Las aplicaciones ya abiertas conservan el plugin antiguo; hay que
+  reiniciarlas o cerrar sesión para que lo carguen. La próxima petición de
+  autenticación de Polkit ya usa el agente nuevo.
