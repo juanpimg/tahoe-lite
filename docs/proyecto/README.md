@@ -8,5 +8,6 @@ Documentos principales:
 - **[PRUEBAS.md](PRUEBAS.md)** — entorno aislado, comandos rápidos y validación en VM.
 - **[AUDITORIA-2026-12-22.md](AUDITORIA-2026-12-22.md)** — auditoría detallada de estabilidad, rendimiento y limpieza.
 - **[AUDITORIA-OPTIMIZACION-2026-12-22.md](AUDITORIA-OPTIMIZACION-2026-12-22.md)** — auditoría de optimización y plan de mejoras.
+- **[FASE-2-Y-4-2026-12-22.md](FASE-2-Y-4-2026-12-22.md)** — perfil de pruebas lite, medición de cachegen y activos pendientes de revisión visual.
 
 Regla de trabajo: las pruebas de iteración se hacen en Xvfb o en una VM desechable; el escritorio real solo se toca para una comprobación final.
