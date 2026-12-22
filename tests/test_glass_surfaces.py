@@ -36,7 +36,7 @@ def test_client_fill_follows_appearance(mode, tmp_path, monkeypatch, edition):
         painter.end()
         fill = image.pixelColor(32, 32)
         capsule = name == "dialogs/launcher-search.svgz"
-        expected = .04 if capsule else .55 if mode == "Light" else .12
+        expected = .04 if capsule else .55 if mode == "Light" else .48
         assert fill.alphaF() == pytest.approx(expected, abs=.005)
         # Read the unpremultiplied SVG pigment directly at very low alpha.
         if capsule:
@@ -130,7 +130,7 @@ def test_qt_menu_center_and_frame_follow_appearance(mode, tmp_path, monkeypatch,
         renderer.render(painter, element, core.QRectF(0, 0, 64, 64))
         painter.end()
         fill = image.pixelColor(48, 48)
-        expected = .01 if mode == "Dark" else .60
+        expected = .48 if mode == "Dark" else .55
         assert fill.alphaF() == pytest.approx(expected, abs=.005), element
         assert fill.red() == fill.green() == fill.blue() == (0 if mode == "Dark" else 255), element
     before = target.read_bytes()

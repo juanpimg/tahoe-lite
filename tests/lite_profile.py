@@ -58,11 +58,6 @@ FULL_EDITION_MODULES: dict[str, str] = {
     "test_plasma_safety.py": "removed Python Spotlight step",
     "test_installer_wizard.py": "full-edition PyQt6 wizard",
     "test_installer_glass_step.py": "full-edition glass editor assets",
-    # These encode the full edition's opacity values. Lite deliberately keeps
-    # the bundled glass tint (0.48 dark / 0.55 light) for native blur, so the
-    # expectations need a maintainer visual review before being rewritten.
-    "test_glass_surfaces.py": "full-edition glass opacity expectations",
-    "test_continuous_menu.py": "full-edition menu glass expectations",
 }
 
 

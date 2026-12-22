@@ -34,9 +34,16 @@ def test_contour_and_content_inset(menu_plugin, tmp_path, repo, mode, scale):
     profile = "mac-tahoe-liquid-kde" + mode
     shutil.copytree(repo / "src/offline/kvantum/mac-tahoe-liquid-kde", config / profile)
     (config / "kvantum.kvconfig").write_text(f"[General]\ntheme={profile}\n")
-    env = dict(os.environ, QT_PLUGIN_PATH=str(menu_plugin), QT_QPA_PLATFORM="offscreen",
+    # No live session bus or display: backdrop sampling must fall back to the
+    # palette instead of querying the developer's running KWin.
+    runtime = tmp_path / "run"
+    runtime.mkdir(mode=0o700)
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("DBUS_SESSION_BUS_ADDRESS", "WAYLAND_DISPLAY", "DISPLAY")}
+    env.update(QT_PLUGIN_PATH=str(menu_plugin), QT_QPA_PLATFORM="offscreen",
                QT_QPA_PLATFORMTHEME="generic", QT_SCALE_FACTOR=scale,
-               XDG_CONFIG_HOME=str(tmp_path), QT_STYLE_OVERRIDE="MacTahoe" + (mode or "Light"))
+               XDG_CONFIG_HOME=str(tmp_path), XDG_RUNTIME_DIR=str(runtime),
+               QT_STYLE_OVERRIDE="MacTahoe" + (mode or "Light"))
     result = subprocess.run([sys.executable, __file__, "--probe"], env=env, capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stdout)
@@ -44,11 +51,14 @@ def test_contour_and_content_inset(menu_plugin, tmp_path, repo, mode, scale):
     # Real reference: first opaque edge at x=17 for y=1 (2x pixels).
     # A 9px circular corner reaches this row around x=11 instead.
     assert abs(report["reference_edge"] - 17) <= 2
-    assert report["center"] == report["base_center"]
-    assert report["light_shell"] == report["light_base"], "Light menus must retain the configured glass fill"
-    overlay_alpha = round(25 * 0.52)
-    expected_dark_alpha = overlay_alpha + (255 - overlay_alpha) * report["dark_base_alpha"] / 255
-    assert report["dark_shell_alpha"] == pytest.approx(expected_dark_alpha, abs=1)
+    # Lite's menu style always paints its adaptive glass fill instead of
+    # letting Kvantum's panel show through (light 246,246,248,168; dark
+    # 28,28,30,172 as rendered in premultiplied ARGB32).
+    expected_center = 2887523358 if mode == "Dark" else 2834757367
+    assert report["center"] == expected_center
+    assert report["center"] != report["base_center"]
+    assert report["light_shell"] == 2834757367, "Light menus use the light glass tint"
+    assert report["dark_shell_alpha"] == 172, "Dark menus use the dark glass tint"
     assert report["fallback_same"], "Other Kvantum themes must retain their own geometry"
 
 

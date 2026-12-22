@@ -64,3 +64,32 @@ translúcido pero el texto de detrás queda nítido (sin blur).
 - Las aplicaciones ya abiertas conservan el plugin antiguo; hay que
   reiniciarlas o cerrar sesión para que lo carguen. La próxima petición de
   autenticación de Polkit ya usa el agente nuevo.
+
+## Auditoría de superficies (2026-12-23)
+
+```bash
+python3 tests/blur_audit.py
+```
+
+Arranca un `kwin_wayland --virtual` desechable (bajo `build/`, sin tocar la
+sesión viva), compila el plugin de estilo desde el repo y ejecuta clientes con
+`WAYLAND_DEBUG=client`. Resultado:
+
+| Superficie | Resultado |
+| --- | --- |
+| QQuickWindow en app MacTahoe (paleta alfa 140) | 4 `set_blur_region` → PASS |
+| QWidget normal (QMainWindow) | opaco (`alphaBuffer=0`), no necesita blur → PASS |
+| QWidget translúcido explícito con Kvantum | 2 `set_blur_region` → PASS |
+| QMenu de MacTahoe | 1 `set_blur_region` → PASS |
+| QGuiApplication/Kirigami puro | fondo `(239,239,239,255)` opaco → PASS |
+
+Notas:
+
+- En un compositor sin entrada real, un `QMenu` se descarta en la primera
+  trama (sin gesto de puntero), antes de que llegue `capabilities`; la sonda
+  lo abre dos veces para que KWindowEffects ya esté inicializado en la segunda.
+- El `QPalette::Window` translúcido de Kvantum solo afecta a ventanas QQuick
+  que no piden blur (el caso de Polkit). Las ventanas QtWidgets normales de
+  KWin 6.8 quedan con búfer opaco sino se marcan translúcidas a propósito.
+- La auditoría cubre peticiones de protocolo, no píxeles; las esquinas
+  redondeadas del blur se validan visualmente en el diálogo real.

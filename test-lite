@@ -19,4 +19,6 @@ exec env LC_ALL=C LANG=C python3 -m pytest \
     tests/test_component_cache.py \
     tests/test_cli.py \
     tests/test_spotlight_minimal.py \
+    tests/test_glass_surfaces.py \
+    tests/test_continuous_menu.py \
     "${args[@]}"

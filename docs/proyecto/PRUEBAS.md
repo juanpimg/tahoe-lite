@@ -25,9 +25,22 @@ antes de cada commit.
 
 Ejecuta `pytest tests` con `MTTKDE_TEST_PROFILE=lite`, que omite las suites
 de features desactivadas y de la edición Golden Gate según
-`tests/lite_profile.py`. La suite completa sin la variable sigue disponible
-para comparar con el proyecto original. Motivos de cada exclusión y la
-medición de cachegen: `FASE-2-Y-4-2026-12-22.md`.
+`tests/lite_profile.py`. Las suites visuales de cristal y menú
+(`test_glass_surfaces.py`, `test_continuous_menu.py`) ya usan los valores
+lite (0.48/0.55) y no se excluyen. La suite completa sin la variable sigue
+disponible para comparar con el proyecto original. Motivos de cada exclusión y
+la medición de cachegen: `FASE-2-Y-4-2026-12-22.md`.
+
+## Auditoría de blur nativo
+
+```bash
+python3 tests/blur_audit.py
+```
+
+Arranca un KWin virtual desechable y comprueba con `WAYLAND_DEBUG=client` que
+QQuickWindow, QWidget translúcido y QMenu piden blur nativo, y que una app QML
+pura mantiene fondo opaco. No toca la sesión viva. Ver
+`BLUR-KWIN-6.8-2026-12-22.md`.
 
 ## Entorno rápido: Xvfb + probes QML
 
