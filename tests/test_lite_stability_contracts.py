@@ -95,3 +95,10 @@ def test_theme_switcher_only_installs_for_auto_mode(monkeypatch):
     assert theme_switch.should_install() is False
     monkeypatch.setattr(theme_switch, "theme_mode", lambda: "auto")
     assert theme_switch.should_install() is True
+
+
+def test_look_and_feel_layouts_do_not_add_panel_colorizer():
+    for name in ("MacTahoeLiquidKde-Light", "MacTahoeLiquidKde-Dark"):
+        qml = (REPO / "src" / "offline" / "look-and-feel" / name / "contents" / "layouts" /
+               "org.kde.plasma.desktop-layout.js").read_text()
+        assert "luisbocanegra.panel.colorizer" not in qml, name

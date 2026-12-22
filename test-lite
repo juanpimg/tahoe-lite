@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Gate rápido de Tahoe Lite: solo componentes que esta edición conserva.
+# La suite completa (tests/) incluye features del proyecto original que lite
+# desactiva; úsala como referencia, no como gate de iteración.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+args=("$@")
+if [ ${#args[@]} -eq 0 ]; then
+    args=(-q)
+fi
+
+exec env LC_ALL=C LANG=C python3 -m pytest \
+    tests/test_lite_stability_contracts.py \
+    tests/test_layout_step.py \
+    tests/test_launcher_presets.py \
+    tests/test_plasmoids_step.py \
+    tests/test_static.py \
+    tests/test_component_cache.py \
+    tests/test_cli.py \
+    tests/test_spotlight_minimal.py \
+    "${args[@]}"

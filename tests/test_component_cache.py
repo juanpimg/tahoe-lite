@@ -353,7 +353,7 @@ def test_every_component_detects_changed_and_unchanged_inputs(tmp_path):
         file.write_bytes(b'value = 2\n')
         changed = hashes()
         assert changed[name] != baseline[name], name
-        independent = 'clipboard' if name in ('fonts', 'recipe/fonts') else 'fonts'
+        independent = 'icons' if name in ('fonts', 'recipe/fonts') else 'fonts'
         assert changed[independent] == baseline[independent], name
         if previous is None:
             file.unlink()

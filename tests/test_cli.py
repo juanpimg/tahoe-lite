@@ -319,10 +319,13 @@ def test_install_order_puts_core_theme_steps_before_optional_integrations(cli_mo
     assert order.index("plasma_theme") < order.index("nautilus")
     assert order.index("global_theme") < order.index("portals")
     assert order.index("nautilus") < order.index("portals")
-    assert order.index("acrylic_glass") < order.index("rounded_corners")
+    if "acrylic_glass" in order and "rounded_corners" in order:
+        assert order.index("acrylic_glass") < order.index("rounded_corners")
 
 
 def test_rounded_corners_flag_is_first_class(cli_module):
+    if "rounded_corners" not in cli_module.ALL_FEATURES:
+        pytest.skip("Rounded Corners is retired in the lite profile")
     parsed = cli_module.parse_args(["--no-rounded-corners"])
     assert parsed.cli_overrides == {"rounded_corners": False}
     assert cli_module.DEFAULT_FEATURES["rounded_corners"] is True

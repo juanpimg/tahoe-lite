@@ -9,8 +9,6 @@
   "icons":              true,
   "plasmoids":          true,
   "globalmenu":         true,
-  "acrylic_glass":      false,
-  "rounded_corners":    false,
   "global_theme":       true,
   "layout":             true,
   "sounds":             false,

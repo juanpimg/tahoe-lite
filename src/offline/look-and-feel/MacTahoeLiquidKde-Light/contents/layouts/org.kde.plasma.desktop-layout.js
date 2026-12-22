@@ -60,19 +60,8 @@ bar.floating = false;
 bar.hiding = "none";
 bar.height = 30;
 
-// panel colorizer: transparent background
-var colorizer = bar.addWidget("luisbocanegra.panel.colorizer");
-if (colorizer) {
-    colorizer.currentConfigGroup = ["General"];
-    colorizer.writeConfig("configureFromAllWidgets", false);
-    colorizer.writeConfig("globalSettings", JSON.stringify({
-        "nativePanel": {
-            "background": { "enabled": false, "opacity": 0, "shadow": false },
-            "floatingDialogs": true
-        }
-    }));
-    colorizer.writeConfig("hideWidget", true);
-}
+// Tahoe Lite uses Plasma's native panel background. The Panel Colorizer
+// widget is deliberately not part of this edition.
 
 bar.addWidget("org.kde.mac.tahoe.liquid.globalmenu");
 bar.addWidget("org.kde.plasma.panelspacer");

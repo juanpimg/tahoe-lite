@@ -24,6 +24,8 @@ import pytest
 pytest.importorskip("PyQt6.QtWidgets")
 pytest.importorskip("PyQt6.QtDBus")
 pytest.importorskip("PyQt6.QtTest")
+if not (Path(__file__).resolve().parents[1] / "src/offline/clipboard/clipboard.py").is_file():
+    pytest.skip("Clipboard is disabled in the lite profile", allow_module_level=True)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtCore import Qt, QPoint  # noqa: E402
