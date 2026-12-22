@@ -20,12 +20,12 @@ from steps._native_build import cmake_build, kwin_sdk_headers
 from steps._helpers import (
     DATA_HOME, build_dir, fail, info, install_tree, kw_write, ok, offline, qdbus_call, remove_tree,
     sudo_install_file, sudo_remove, warn, _as_root,
-    kwin_plugin_mapping_matches as _plugin_mapping_matches,
+    kwin_plugin_mapping_matches as _plugin_mapping_matches,  # noqa: F401
     running_kwin_plugin_matches as _running_plugin_matches,
 )
 from utils import have, qdbus_cmd, run_user
-from theme_switch import CONTROL_CENTER_TRANSITION, _appearance_kconfig, default_wallpaper, scripted_transition_unavailable
-from installer_choices import GLASS_PRESETS, installed_choices, selected
+from theme_switch import CONTROL_CENTER_TRANSITION, _appearance_kconfig, default_wallpaper, scripted_transition_unavailable  # noqa: F401
+from installer_choices import GLASS_PRESETS, installed_choices, selected  # noqa: F401
 
 SRC = offline("kwin-effects/acrylic-glass")
 # The compositor animates Control Center using the installed edition.

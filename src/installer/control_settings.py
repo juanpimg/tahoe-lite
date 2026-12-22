@@ -142,7 +142,7 @@ def add_controls(window, page, title=None):
 
 def prepare_control_views(window):
     """Attach Quick surfaces before the native window is shown. Compile each view independently."""
-    from PyQt6.QtCore import QProcess, QTimer, QUrl, Qt
+    from PyQt6.QtCore import QProcess, QTimer, QUrl
     from PyQt6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout
     from wizard_window import SETTINGS_ROW_INSET, CONTROL_SYMBOLS, GlassButton
 

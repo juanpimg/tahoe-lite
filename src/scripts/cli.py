@@ -21,11 +21,8 @@ from pathlib import Path
 
 from paths import (
     CONFIG_FILE,
-    LEGACY_STEPS_DIR,
-    OFFLINE_DIR,
     REPO_ROOT,
     SRC_DIR,
-    STEPS_DIR,
     read_version,
 )
 from log import (

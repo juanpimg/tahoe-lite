@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QLibraryInfo, QPointF, QRectF, QSignalBlocker, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QConicalGradient, QFont, QLinearGradient, QPainter, QPen, QRadialGradient
+from PyQt6.QtGui import QColor, QConicalGradient, QFont, QPainter, QPen, QRadialGradient
 from PyQt6.QtWidgets import (
     QBoxLayout, QCheckBox, QColorDialog, QComboBox, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
     QGridLayout, QGroupBox, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton,

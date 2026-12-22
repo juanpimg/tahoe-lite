@@ -16,7 +16,7 @@ from launcher_defaults import edition_name
 from utils import kw_read, kw_write
 
 from steps._helpers import (
-    DATA_HOME, HOME, fail, install_tree, offline, ok, remove_tree,
+    DATA_HOME, HOME, fail, install_tree, offline, remove_tree,
 )
 
 DEST_DIR = DATA_HOME / "plasma/look-and-feel"

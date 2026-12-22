@@ -8,7 +8,7 @@
 
 from xml.etree import ElementTree
 
-from menu_icons import DISTRO_ICONS, ICON_DIR, PACKAGE, PLUGIN
+from menu_icons import DISTRO_ICONS, PACKAGE
 
 FORMS = {
     "General": {

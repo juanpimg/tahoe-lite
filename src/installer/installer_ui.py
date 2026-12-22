@@ -31,16 +31,15 @@ from pathlib import Path
 # root ./installer or imported directly.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from paths import CONFIG_FILE, REPO_ROOT, read_version
+from paths import REPO_ROOT, read_version
 from launcher_defaults import edition_name
 from cli import (
-    ALL_FEATURES, DEFAULT_FEATURES, FEATURE_DESC,
-    fetch_latest_release, parse_semver,
+    DEFAULT_FEATURES, fetch_latest_release, parse_semver,
 )
 from log import DONE_MARKER, STATUS_MARKER, EVENT_MARKER
 from progress_model import ProgressModel
 from localization import (
-    effective_language, feature_label, get_language, language_options, set_language, translate, tr,
+    effective_language, get_language, language_options, set_language, translate, tr,
 )
 
 

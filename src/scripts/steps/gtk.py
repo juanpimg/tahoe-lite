@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from steps._helpers import (
-    HOME, fail, have, info, install_tree, offline, ok, qdbus_call, remove_tree,
+    HOME, fail, have, info, install_tree, offline, qdbus_call, remove_tree,
 )
 from utils import run_user
 

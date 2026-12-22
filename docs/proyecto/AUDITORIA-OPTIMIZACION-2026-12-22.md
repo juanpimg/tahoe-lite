@@ -186,3 +186,28 @@ Fuentes/repo:
 ## 8. Recomendación
 
 Comenzar por la **Fase 1** (bajo riesgo, ahorro inmediato de ~75 MB en repo y ~12 MB instalados) y después la **Fase 2** (perfil de tests). Dejar la Fase 3 para cuando se quiera revisar el aspecto visual y la Fase 4 solo si el perfilado demuestra una mejora real. El runtime actual ya está en un punto bueno; el mayor retorno ahora está en limpiar el repositorio y el instalador sin tocar el escritorio.
+
+## 9. Ejecución de la Fase 1 (2026-12-22)
+
+Hecho en el primer lote:
+
+- Eliminados los 8 PNG `glass-preset-*.png` de `src/installer/assets` y sus
+  8 entradas de `sources.json` (~62 MB menos; `src/installer/assets` pasa de
+  71 MB a 11 MB y `src` de 141 MB a ~68 MB).
+- `ruff` limpio en `src/scripts` y `src/installer`: 21 imports muertos
+  eliminados; los 5 restantes son re-exports usados por tests y llevan
+  `noqa: F401`.
+- `component-hashes.json` regenerado.
+- `__pycache__` de `tests` (~9,6 MB) y de `src` limpios.
+- Gate `./test-lite`: **224 pasan, 38 omiten**. `ruff`: **All checks passed**.
+
+Diferido conscientemente:
+
+- Cursor claro (8,2 MB): tocar `steps/cursors.py` afecta al modo claro y a
+  tests de features; se deja para la fase visual.
+- Wallpaper claro (3,8 MB): `tests/test_wallpaper_defaults.py` exige el par
+  claro/oscuro; no se elimina sin cambiar el contrato de modo fijo.
+- Fuente `luisbocanegra.panel.colorizer` (3,5 MB): sigue referenciada por
+  tests y migración; se decide en Fase 2.
+- `tests/test_installer_glass_step.py` sigue fallando por iconos de arranque
+  ausentes en lite (fallo preexistente; no es del gate lite).

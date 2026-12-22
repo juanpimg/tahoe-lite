@@ -11,7 +11,7 @@ import gzip
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from theme_switch import default_wallpaper
+from theme_switch import default_wallpaper  # noqa: F401
 
 PLASMA_SURFACES = (
     "dialogs/background.svgz", "dialogs/launcher-search.svgz",

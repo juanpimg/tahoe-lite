@@ -14,7 +14,6 @@ from localization_bundle import standalone_source
 
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import time

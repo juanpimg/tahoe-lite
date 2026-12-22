@@ -22,7 +22,7 @@ from functools import lru_cache, partial
 import math
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 
 VARIANTS = ("light", "dark", "black", "white", "clear-light", "clear-dark",

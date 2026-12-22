@@ -8,7 +8,7 @@
 
 from localization import tr
 from prebuilt_icons import (
-    BASE_THEMES as _THEME_NAMES, OVERLAYS as _OVERLAY_NAMES, THEMES, extract, icon_variants,
+    BASE_THEMES as _THEME_NAMES, OVERLAYS as _OVERLAY_NAMES, THEMES, extract, icon_variants,  # noqa: F401
 )
 
 import json

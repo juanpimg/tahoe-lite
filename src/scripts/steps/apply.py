@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from steps._helpers import (
-    DATA_HOME, HOME, fail, feat_enabled, have, info, kw_write, ok, qdbus_call,
+    DATA_HOME, HOME, fail, feat_enabled, have, kw_write, ok, qdbus_call,
     theme_mode, warn,
 )
 from distro import (

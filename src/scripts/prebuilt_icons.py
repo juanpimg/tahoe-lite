@@ -14,7 +14,6 @@ from contextlib import contextmanager
 from pathlib import Path
 from zipfile import ZipFile
 
-from accent_colors import COLORS
 from icon_sources import checked_link, safe_name
 
 NAME = "MacTahoeLiquidKde-Icons.zip"

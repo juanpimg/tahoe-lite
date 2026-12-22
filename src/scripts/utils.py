@@ -8,7 +8,6 @@ from localization import tr
 import contextlib
 import errno
 import fcntl
-import json
 import os
 import re
 import select

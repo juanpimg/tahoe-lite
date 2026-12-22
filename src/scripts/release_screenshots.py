@@ -899,7 +899,6 @@ def validate(repo: Path, ref: str, bundle: Path, *, reviewed: bool = True) -> di
 def stage(repo: Path, edition: str, bundle: Path, manifest: dict) -> None:
     """Replace the complete screenshot set only after validating the whole run."""
     require(not manifest.get('scope'), 'Focused captures cannot replace the complete gallery')
-    from PIL import Image
     import shutil
     import tempfile
     with tempfile.TemporaryDirectory(prefix='mttkde-stage-') as directory:
@@ -935,7 +934,6 @@ def stage(repo: Path, edition: str, bundle: Path, manifest: dict) -> None:
 
 def _stage(repo: Path, edition: str, bundle: Path, manifest: dict, documents, linked_only) -> None:
     from PIL import Image
-    import shutil
     out = repo / 'src/screenshots'
     records = {}
     replacements = {}
