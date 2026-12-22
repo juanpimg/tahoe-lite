@@ -323,3 +323,19 @@ Se conserva a propósito:
 - Se añadió al layout lite la escritura de `previews=false` y `popups=false`
   en los containments Folder View, con prueba de regresión, para que una
   instalación limpia también use un solo `kioworker`.
+
+### Cualificación lite final (misma fecha)
+
+- Se adaptaron los probes: `--lite` en `qualify.py`, `check_session(include_gtk=...)`
+  y `desktop_probe` sin GTK ni `liquidglass` cuando `features.json` los desactiva.
+- `python3 tests/vm/qualify.py neon --output ... --poweroff --lite` terminó en
+  **PASS** sobre la base neon:
+  - `install` 174,31 s
+  - `dark` OK
+  - `reboot` OK
+  - `uninstall` 6,58 s
+  - `uninstalled` OK
+- Invitado verificado: KDE neon User Edition, Plasma 6.8.4, Qt 6.12.0, systemd;
+  paneles lite instalados tras instalar y ausentes tras desinstalar.
+- Overlay desechable eliminada; base preparada (~14 GB) y logs de evidencia
+  conservados en `build/vm-cache` / `build/vm-qualification`.

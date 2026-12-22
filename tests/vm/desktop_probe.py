@@ -102,20 +102,26 @@ def probe(expected_distro: str, mode: str) -> dict:
         "boot_id": Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
         "original_gtk_profile_saved": (Path.home() / "vm-original-gtk-4.0").is_dir(),
     }
+    features = json.loads((REPO / "features.json").read_text())
+    gtk_enabled = bool(features.get("gtk", True))
+    acrylic_enabled = bool(features.get("acrylic_glass", False))
     if mode in ("light", "dark"):
         from screenshot_checks import check_session
-        from steps.acrylic_glass import _running_build_matches
 
-        report["appearance"] = check_session(mode)
+        report["appearance"] = check_session(mode, include_gtk=gtk_enabled)
         verify_panels(panels, installed=True)
-        if "liquidglass" not in effects:
-            raise RuntimeError("Acrylic Glass is not loaded in the live compositor")
-        report["glass_build_matches"] = _running_build_matches()
-        if report["glass_build_matches"] is not True:
-            raise RuntimeError("Running Acrylic Glass build identity is unconfirmed")
+        if acrylic_enabled:
+            from steps.acrylic_glass import _running_build_matches
+            if "liquidglass" not in effects:
+                raise RuntimeError("Acrylic Glass is not loaded in the live compositor")
+            report["glass_build_matches"] = _running_build_matches()
+            if report["glass_build_matches"] is not True:
+                raise RuntimeError("Running Acrylic Glass build identity is unconfirmed")
+        else:
+            report["glass_build_matches"] = "disabled"
     elif mode == "uninstalled":
         verify_panels(panels, installed=False)
-        if "liquidglass" in effects:
+        if acrylic_enabled and "liquidglass" in effects:
             raise RuntimeError("Uninstall left Acrylic Glass loaded")
     if mode != "baseline":
         state = Path.home() / ".local/state/mac-tahoe-liquid-kde/last-run.json"

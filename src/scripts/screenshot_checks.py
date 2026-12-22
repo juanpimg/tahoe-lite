@@ -29,8 +29,8 @@ def require_virtual_machine() -> None:
         raise RuntimeError('Documentation screenshots require a disposable VM')
 
 
-def check_session(mode: str, *, home: Path | None = None) -> dict[str, str]:
-    """Check each toolkit, including the GTK sheet that settings alone cannot see."""
+def check_session(mode: str, *, home: Path | None = None, include_gtk: bool = True) -> dict[str, str]:
+    """Check each toolkit, including the GTK sheet when that feature is enabled."""
     if mode not in ('light', 'dark'):
         raise ValueError(mode)
     home = home or Path.home()
@@ -43,41 +43,45 @@ def check_session(mode: str, *, home: Path | None = None) -> dict[str, str]:
         'Qt': (('kreadconfig6', '--file', 'kdeglobals', '--group', 'General', '--key', 'ColorScheme'), theme.replace('Kde-', 'Kde')),
         'Kvantum': (('kreadconfig6', '--file', 'Kvantum/kvantum.kvconfig', '--group', 'General', '--key', 'theme'),
                     'mac-tahoe-liquid-kde' + ('Dark' if mode == 'dark' else '')),
-        'GTK preference': (('gsettings', 'get', 'org.gnome.desktop.interface', 'color-scheme'), "'prefer-" + mode + "'"),
-        'GTK theme': (('gsettings', 'get', 'org.gnome.desktop.interface', 'gtk-theme'), repr(theme)),
     }
+    if include_gtk:
+        expected.update({
+            'GTK preference': (('gsettings', 'get', 'org.gnome.desktop.interface', 'color-scheme'), "'prefer-" + mode + "'"),
+            'GTK theme': (('gsettings', 'get', 'org.gnome.desktop.interface', 'gtk-theme'), repr(theme)),
+        })
     observed = {}
     for label, (command, wanted) in expected.items():
         actual = _read(*command)
         if actual != wanted:
             raise AppearanceMismatch(f'{label}: expected {wanted}, got {actual}')
         observed[label] = actual
-    for version in ('3.0', '4.0'):
-        settings = configparser.ConfigParser(interpolation=None)
-        settings.read(home / f'.config/gtk-{version}/settings.ini')
-        if settings.get('Settings', 'gtk-theme-name', fallback='') != theme:
-            raise AppearanceMismatch(f'GTK {version} settings do not select {theme}')
-        if settings.getboolean('Settings', 'gtk-application-prefer-dark-theme', fallback=None) != (mode == 'dark'):
-            raise AppearanceMismatch(f'GTK {version} dark preference differs from {mode}')
-    actual = (home / '.config/gtk-4.0/gtk.css').read_text().strip()
-    # kde-gtk-config can append its palette to a copied theme sheet.
-    palette_import = "@import 'colors.css';"
-    if actual.endswith(palette_import):
-        actual = actual[:-len(palette_import)].rstrip()
-    installed = home / '.themes' / theme / 'gtk-4.0'
-    from theme_switch import GTK4_ADAPTIVE_CSS, gtk4_legacy_adaptive_css
-    if actual == GTK4_ADAPTIVE_CSS.strip():
-        filename = f'gtk-{mode.capitalize()}.css'
-        imported = home / '.config/gtk-4.0' / filename
-        if imported.read_text().strip() != (installed / filename).read_text().strip():
-            raise AppearanceMismatch(f'GTK 4 adaptive sheet imports stale {mode} CSS')
-    elif actual.startswith('/* mac-tahoe-liquid-kde: adaptive legacy GTK 4 */'):
-        source = installed / 'gtk-Light.css'
-        if actual != gtk4_legacy_adaptive_css(source.read_text(), mode).strip():
-            raise AppearanceMismatch('GTK 4 legacy adaptive sheet is stale or customized')
-    elif actual != (installed / 'gtk.css').read_text().strip():
-        raise AppearanceMismatch(f'GTK 4 stylesheet differs from {theme}; stale or custom CSS must be reviewed')
-    observed['GTK 4 stylesheet'] = theme
+    if include_gtk:
+        for version in ('3.0', '4.0'):
+            settings = configparser.ConfigParser(interpolation=None)
+            settings.read(home / f'.config/gtk-{version}/settings.ini')
+            if settings.get('Settings', 'gtk-theme-name', fallback='') != theme:
+                raise AppearanceMismatch(f'GTK {version} settings do not select {theme}')
+            if settings.getboolean('Settings', 'gtk-application-prefer-dark-theme', fallback=None) != (mode == 'dark'):
+                raise AppearanceMismatch(f'GTK {version} dark preference differs from {mode}')
+        actual = (home / '.config/gtk-4.0/gtk.css').read_text().strip()
+        # kde-gtk-config can append its palette to a copied theme sheet.
+        palette_import = "@import 'colors.css';"
+        if actual.endswith(palette_import):
+            actual = actual[:-len(palette_import)].rstrip()
+        installed = home / '.themes' / theme / 'gtk-4.0'
+        from theme_switch import GTK4_ADAPTIVE_CSS, gtk4_legacy_adaptive_css
+        if actual == GTK4_ADAPTIVE_CSS.strip():
+            filename = f'gtk-{mode.capitalize()}.css'
+            imported = home / '.config/gtk-4.0' / filename
+            if imported.read_text().strip() != (installed / filename).read_text().strip():
+                raise AppearanceMismatch(f'GTK 4 adaptive sheet imports stale {mode} CSS')
+        elif actual.startswith('/* mac-tahoe-liquid-kde: adaptive legacy GTK 4 */'):
+            source = installed / 'gtk-Light.css'
+            if actual != gtk4_legacy_adaptive_css(source.read_text(), mode).strip():
+                raise AppearanceMismatch('GTK 4 legacy adaptive sheet is stale or customized')
+        elif actual != (installed / 'gtk.css').read_text().strip():
+            raise AppearanceMismatch(f'GTK 4 stylesheet differs from {theme}; stale or custom CSS must be reviewed')
+        observed['GTK 4 stylesheet'] = theme
     return observed
 
 

@@ -69,6 +69,24 @@ def test_session_rejects_stale_css_when_settings_all_match(tmp_path, monkeypatch
     assert checks.check_session(mode, home=tmp_path)['GTK 4 stylesheet'] == theme
 
 
+def test_session_lite_skips_gtk_when_feature_disabled(monkeypatch):
+    from theme_switch import decoration_theme
+    values = {
+        'kwinrc': '__aurorae__svg__' + decoration_theme('dark'),
+        'plasmarc': 'MacTahoeLiquidKde-Dark',
+        'ColorScheme': 'MacTahoeLiquidKdeDark',
+        'Kvantum': 'mac-tahoe-liquid-kdeDark',
+    }
+    def read(*args):
+        for key, value in values.items():
+            if key in ' '.join(args):
+                return value
+        raise AssertionError(args)
+    monkeypatch.setattr(checks, '_read', read)
+    observed = checks.check_session('dark', include_gtk=False)
+    assert set(observed) == {'Window controls', 'Plasma', 'Qt', 'Kvantum'}
+
+
 def test_wait_requires_consecutive_matches(monkeypatch):
     outcomes = iter([{}, checks.AppearanceMismatch('stale'), {}, {}, {}])
     observed = []

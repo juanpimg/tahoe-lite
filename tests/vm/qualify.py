@@ -53,10 +53,11 @@ def verify_capture(data: bytes):
 
 
 class Guest:
-    def __init__(self, distro: str, output: Path, *, port=None, identity=None, deadline=None):
+    def __init__(self, distro: str, output: Path, *, port=None, identity=None, deadline=None, lite=False):
         self.distro = distro
         self.identity = identity
         self.deadline = deadline
+        self.lite = lite
         self.output = output
         self.output.mkdir(parents=True, exist_ok=True)
         self.ssh = ['sshpass', '-e', 'ssh', '-o', 'StrictHostKeyChecking=no',
@@ -223,6 +224,8 @@ class Guest:
         self.phase('install', f'cd {WORKTREE} && sudo env MTTKDE_NO_CONFIRM=1 '
                    'MAC_TAHOE_NO_UPDATE_CHECK=true ./src/scripts/installer_backend.py install --dark', timeout=3600)
         dark = self.probe('dark', 'dark')
+        if self.lite:
+            return dark
         if not capture_only and self.distro == 'kubuntu':
             self.launcher('launcher-installed')
         dark_apps = self.apps('apps-dark', 'dark')
@@ -247,6 +250,16 @@ class Guest:
 
     def qualify(self):
         dark = self.installed_captures(capture_only=False)
+        if self.lite:
+            self.run('sudo reboot', check=False)
+            self.wait_desktop(dark['boot_id'])
+            self.probe('reboot', 'dark')
+            self.phase('uninstall', f'cd {WORKTREE} && sudo env MTTKDE_NO_CONFIRM=1 '
+                       'MAC_TAHOE_NO_UPDATE_CHECK=true ./src/scripts/installer_backend.py uninstall', timeout=900)
+            self.probe('uninstalled', 'uninstalled')
+            self.report.update(status='pass', finished=now())
+            self.save()
+            return
         self.phase('switch-dark', self.desktop_command('~/.local/bin/mac-tahoe-theme-switch dark'))
         self.probe('dark-again', 'dark')
         self.apps('apps-dark-again', 'dark')
@@ -396,6 +409,7 @@ def main():
     parser.add_argument('--prepared', action='store_true', help='Boot prepared guests and run the capture batch')
     parser.add_argument('--jobs', type=int, default=4, help='Concurrent prepared guests (default: 4)')
     parser.add_argument('--budget', type=int, default=600, help='Batch wall budget in seconds (default: 600)')
+    parser.add_argument('--lite', action='store_true', help='Lifecycle check for the lite profile (skip GTK/Liquid Glass/apps)')
     args = parser.parse_args()
     if args.prepared:
         if args.jobs < 1 or args.budget < 1 or ('all' in args.distro and args.distro != ['all']) or args.poweroff:
@@ -407,7 +421,7 @@ def main():
             return 1
     if len(args.distro) != 1 or args.distro == ['all']:
         parser.error('lifecycle qualification requires one already running distro; use ./vm capture for batches')
-    guest = Guest(args.distro[0], args.output.resolve())
+    guest = Guest(args.distro[0], args.output.resolve(), lite=args.lite)
     try:
         guest.qualify()
         if args.poweroff:

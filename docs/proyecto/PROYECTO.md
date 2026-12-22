@@ -33,15 +33,12 @@ Estable en lo esencial:
 
 Validación VM:
 
-- Base KDE neon sellada en `build/vm-cache/prepared/neon`.
-- `qualify.py` pasó la fase de instalación (verificación de iconos, color,
-  cursor, tema Plasma y decoración). La fase `dark` del harness completo no
-  aplica a lite porque exige GTK y `liquidglass`, desactivados aquí.
+- Base KDE neon sellada en `build/vm-cache/prepared/neon` (~14 GB).
+- `qualify.py --lite` **PASS** en KDE neon (Plasma 6.8.4, Qt 6.12.0):
+  instalación, probe lite, reinicio, desinstalación y probe final.
+- Los probes omiten GTK y `liquidglass` cuando `features.json` los desactiva.
 
 Pendiente:
-
-- Si se quiere una cualificación VM 100 % lite, adaptar los probes para
-  ignorar GTK/Liquid Glass.
 - Decidir si se recortan iconos, fuentes o wallpapers (requiere aprobación
   visual).
 - El aviso de `KPlugin.Id` en los `.so` se acepta: el preflight del proyecto

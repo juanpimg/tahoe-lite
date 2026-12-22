@@ -56,7 +56,7 @@ La suite completa incluye features del proyecto original que lite desactiva.
 en GTK, Plymouth, terminal, Firefox, wallpapers Golden Gate, theme switch y
 otros assets retirados; no se consideran regresiones del runtime lite.
 
-## VM de integración (pendiente de montar)
+## VM de integración (KDE neon)
 
 El repo trae `./vm` (QEMU/KVM) y `tests/vm/qualify.py`. En este equipo ya
 están instalados `qemu-full`, `edk2-ovmf`, `cdrtools` y `sshpass`; la base
@@ -118,7 +118,14 @@ journalctl --user -u plasma-plasmashell.service --since "10 minutes ago" \
 Objetivo: sin `empty dialog`, sin `invalid window`, sin `fatal`, sin
 `Binding loop` y sin `speaker.svg`.
 
-Resultado de la pasada real en la base neon: la fase **install** pasó
-(204 s) y la verificación de iconos, color, cursor, tema Plasma y decoración
-salió OK. La fase **dark** del harness completo falla porque exige GTK y
-`liquidglass`, desactivados en lite; no es una regresión del perfil lite.
+Resultado real con probes lite-aware:
+
+```bash
+python3 tests/vm/qualify.py neon --output build/vm-qualification/results-lite \
+  --poweroff --lite
+# ['neon']: PASS ... install, dark, reboot, uninstall, uninstalled
+```
+
+La pasada completa del harness sin `--lite` exige GTK y `liquidglass`; no es
+una regresión del perfil lite. La base neon conserva el SDK y se reutiliza con
+overlays desechables.
