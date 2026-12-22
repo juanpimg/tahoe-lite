@@ -1766,7 +1766,10 @@ def test_broadcast_succeeds_when_any_signal_lands(monkeypatch):
 
 def _run_step(step_name: str, phase: str, env: dict[str, str],
               shim_dir: Path | None = None) -> None:
-    full = os.environ.copy()
+    # In-process CLI tests can leave FEAT_*/MTTKDE_* in os.environ. A step run
+    # in a subprocess must see only the environment this test passes in.
+    full = {key: value for key, value in os.environ.items()
+            if not key.startswith(("FEAT_", "MTTKDE_", "THEME_"))}
     full.update(env)
     if shim_dir is not None:
         full["PATH"] = f"{shim_dir}{os.pathsep}{full.get('PATH', '')}"

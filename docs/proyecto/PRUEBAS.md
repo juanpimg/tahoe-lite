@@ -64,7 +64,7 @@ LC_ALL=C LANG=C python3 -m pytest tests -q
 ```
 
 La suite completa incluye features del proyecto original que lite desactiva.
-Última medición: **2997 pasan, 276 fallan, 69 omiten**. Los fallos se concentran
+Última medición: **3001 pasan, 270 fallan, 72 omiten**. Los fallos se concentran
 en GTK, Plymouth, terminal, Firefox, wallpapers Golden Gate, theme switch y
 otros assets retirados; no se consideran regresiones del runtime lite.
 

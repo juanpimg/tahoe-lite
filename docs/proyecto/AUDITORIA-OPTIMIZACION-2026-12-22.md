@@ -95,7 +95,7 @@ Fuentes/repo:
 ### 4.4 Tests
 
 - Gate lite: 224/38.
-- Foto histórica de suite completa: **2997 pasan, 276 fallan, 69 omiten**. Fallos concentrados en features retiradas: `test_firefox.py` (48), `test_nautilus_styles.py` (40), `test_plymouth_step.py` (33), `test_multilanguage.py` (31), `test_installer_wizard.py` (30), etc.
+- Foto de suite completa sin perfil: **3001 pasan, 270 fallan, 72 omiten**. Fallos concentrados en features retiradas: `test_firefox.py` (48), `test_nautilus_styles.py` (40), `test_plymouth_step.py` (33), `test_multilanguage.py` (31), `test_installer_wizard.py` (30), etc.
 - No hay marcador de perfil lite: la suite completa mezcla tests del perfil completo con los del gate. Conviene formalizar markers/ignores o mover los tests de features desactivadas.
 - `test-lite` es rápido (~70 s), pero no incluye `test_theme_switch` (120/4, ~100 s) ni los probes VM/Xvfb (92 tests); se ejecutan aparte y están documentados.
 

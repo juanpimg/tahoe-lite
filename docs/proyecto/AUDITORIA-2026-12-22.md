@@ -274,7 +274,7 @@ Implementado y verificado en local:
 - `git gc --prune=now` recuperó la basura de Git: `.git` bajó de 915 MB a ~517 MB y `size-garbage` quedó en 0. También se limpiaron los `__pycache__` de `src/` y `tests/`.
 - El aviso de `KPlugin.Id` en el `.so` sigue ahí; se acepta porque el preflight y los tests del proyecto lo necesitan. La alternativa sería un refactor del instalador, no un cambio de una línea.
 - Gate lite: **224 pasan, 38 omiten** (`./test-lite`, ~67 s). `test_theme_switch`: **119 pasan, 4 omiten**.
-- La suite completa se usa como foto histórica: **2997 pasan, 276 fallan, 69 omiten**; los fallos son de features/assets retirados del lite, no del gate rápido.
+- La suite completa se usa como foto histórica: **3001 pasan, 270 fallan, 72 omiten**; los fallos son de features/assets retirados del lite, no del gate rápido. El perfil `./test-lite-full` omite esas suites y deja a la vista solo las divergencias reales.
 
 Pendiente de este lote:
 
@@ -296,7 +296,7 @@ Pruebas:
 
 - `./test-lite`: **224 pasan, 38 omiten** (~67 s).
 - `tests/test_theme_switch.py`: **119 pasan, 4 omiten**.
-- Suite completa: **2997 pasan, 276 fallan, 69 omiten**; los fallos son de features/assets retirados del lite (GTK, Plymouth, terminal, Firefox, wallpapers Golden Gate, etc.), no del runtime conservado.
+- Suite completa sin perfil: **3001 pasan, 270 fallan, 72 omiten**; los fallos son de features/assets retirados del lite (GTK, Plymouth, terminal, Firefox, wallpapers Golden Gate, etc.), no del runtime conservado. Con `./test-lite-full` se ejecuta el perfil lite.
 
 Se conserva a propósito:
 
