@@ -190,7 +190,7 @@ def main() -> int:
             if os.environ.get("BLUR_AUDIT_DEBUG"):
                 print(f"--- {name} rc={result.returncode} blur={blur_requests}",
                       result.stdout.strip(), file=sys.stderr)
-                print(result.stderr[-40000:], file=sys.stderr)
+                print(result.stderr[-4000:], file=sys.stderr)
             return result.returncode, result.stdout, blur_requests
 
         results = []

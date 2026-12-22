@@ -77,7 +77,9 @@ LC_ALL=C LANG=C python3 -m pytest tests -q
 ```
 
 La suite completa incluye features del proyecto original que lite desactiva.
-Última medición: **3001 pasan, 270 fallan, 72 omiten**. Los fallos se concentran
+Con el perfil lite (`./test-lite-full`): **2570 pasan, 774 omiten, 0 fallan**
+(~423 s). Sin perfil (suite completa original): **3001 pasan, 270 fallan, 72
+omiten**. Los fallos se concentran
 en GTK, Plymouth, terminal, Firefox, wallpapers Golden Gate, theme switch y
 otros assets retirados; no se consideran regresiones del runtime lite.
 

@@ -99,9 +99,11 @@ cd /home/jp/Escritorio/Proyectos/tahoe-lite
 La suite completa sin perfil (`python3 -m pytest tests -q`) incluye features
 del proyecto original que lite desactiva. Para el recorrido válido de esta
 edición usa `./test-lite-full`, que aplica `tests/lite_profile.py` y omite
-esas suites. Última medición completa: **3001 pasan, 270 fallan, 72 omiten**;
-el perfil lite reduce el ruido de features/edición y deja aparte las
-expectativas visuales de cristal pendientes de revisión.
+esas suites. Última medición con perfil: **2570 pasan, 774 omiten, 0 fallan**
+(~423 s); sin perfil (suite completa original): **3001 pasan, 270 fallan, 72
+omiten**. El perfil lite omite solo features desactivadas y la edición Golden
+Gate; los tests visuales de cristal y menú ya corren en el perfil con los
+valores de lite.
 
 Los probes QML usan Xvfb; el test
 `test_control_center_native_x11_render` abre el Centro de Control en un X
