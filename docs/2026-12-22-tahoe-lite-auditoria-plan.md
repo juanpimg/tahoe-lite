@@ -269,6 +269,7 @@ Implementado y verificado en local:
 - `apply_launcher_default()` acepta el paquete lite sin `MainView.qml` (usa `main.qml` y escribe el marcador de edición). Esto desbloquea la instalación limpia del launcher.
 - Añadidas pruebas de contrato en `tests/test_lite_stability_contracts.py`: el `mainItem` del Centro de Control no puede volver a ser un `Loader`, el `Id` debe coincidir con la carpeta, los símbolos deben existir, el layout no puede añadir el colorizer y el launcher lite debe instalar sin `MainView.qml`.
 - El backend compiló e instaló taskmanager/globalmenu; el Centro de Control abre en 486,4×755,2 y no aparecen `empty dialog`, `invalid window` ni errores fatales.
+- Los sliders de AudioView/DisplayView ya no muestrean el fondo dentro de su binding: usan `palette.windowText` (blanco en oscuro, negro en claro). Medición: **0 `Binding loop` al abrir y 0 durante los 4 s siguientes**, frente a ~426 antes.
 - `layout.py` conserva su `deps()` con `qdbus6:qt6-tools`; se restauró tras detectar que el borrado del bloque colorizer se lo había llevado por delante.
 - `theme_switch` se mantiene como está: no tiene unidades ni autostart activos y retirar el binario podría quitar el cambio manual de tema; se revisará en otra fase.
 - El aviso de `KPlugin.Id` en el `.so` sigue ahí; se acepta porque el preflight y los tests del proyecto lo necesitan. La alternativa sería un refactor del instalador, no un cambio de una línea.
@@ -277,6 +278,5 @@ Implementado y verificado en local:
 
 Pendiente de este lote:
 
-- Los avisos de `Binding loop` de `GlassSlider.ink` siguen apareciendo (~426 por apertura). Se dejan para el siguiente lote porque tocan la tinta adaptativa.
 - La limpieza de `.git` (394 MB de basura) y de assets no se ha ejecutado todavía.
 - Los cambios están en un commit local; el push a `origin/main` queda pendiente de tu confirmación.

@@ -56,7 +56,6 @@ ColumnLayout {
                         id: tileBrightness
                         GlassSlider {
                             compact: true
-                            ink: Style.foreground(this, Window.window, Kirigami.Theme.textColor)
                             objectName: "brightnessSlider"
                             Accessible.name: i18n("Brightness")
                             from: 0; to: model.maxBrightness; value: model.brightness

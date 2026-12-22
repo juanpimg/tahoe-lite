@@ -74,3 +74,13 @@ def test_layout_keeps_qdbus_dependency():
     from steps import layout
 
     assert "qdbus6:qt6-tools" in layout.deps()
+
+
+def test_sliders_use_theme_ink_instead_of_backdrop_sampling():
+    # Sampling the backdrop inside a live slider binding re-enters QML through
+    # geometry/backdrop updates and is reported as a binding loop. The tiles
+    # already pick a light or dark fill from the theme, so palette.windowText
+    # gives the correct black/white ink without that recursion.
+    for name in ("AudioView.qml", "DisplayView.qml"):
+        qml = (PLASMOIDS / "org.kde.mac-tahoe-liquid-kde.controlcenter" / "contents" / "ui" / name).read_text()
+        assert "ink: Style.foreground" not in qml
