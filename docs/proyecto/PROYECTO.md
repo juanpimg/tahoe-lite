@@ -32,8 +32,7 @@ Estable en lo esencial:
 
 Pendiente:
 
-- Confirmar la suite completa tras la limpieza.
-- Validación de integración en VM QEMU/KDE neon.
+- Validación de integración en la VM QEMU/KDE neon (QEMU ya instalado; base en preparación).
 - Decidir si se recortan iconos, fuentes o wallpapers (requiere aprobación
   visual).
 - El aviso de `KPlugin.Id` en los `.so` se acepta: el preflight del proyecto

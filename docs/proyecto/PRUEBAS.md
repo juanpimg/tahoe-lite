@@ -58,8 +58,9 @@ otros assets retirados; no se consideran regresiones del runtime lite.
 
 ## VM de integración (pendiente de montar)
 
-El repo ya trae `./vm` (QEMU/KVM) y `tests/vm/qualify.py`. En este equipo
-faltan `qemu`, `OVMF`, `genisoimage` y `sshpass`. Cuando se instalen:
+El repo trae `./vm` (QEMU/KVM) y `tests/vm/qualify.py`. En este equipo ya
+están instalados `qemu-full`, `edk2-ovmf`, `cdrtools` y `sshpass`; la base
+KDE neon se está preparando bajo `build/vm-cache/`.
 
 ```bash
 export VM_PREPARED_DIR="$PWD/build/vm-bases"

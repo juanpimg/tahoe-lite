@@ -318,6 +318,30 @@ def should_install() -> bool:
     return theme_mode() == "auto"
 
 
+def _remove_fixed_mode() -> None:
+    """Remove the switcher but keep the Settings launcher and user state."""
+    units_stopped = _teardown_units()
+    cron_status = remove_periodic(CRON_TAG)
+    stop_gtk_sync_watcher()
+    _teardown_gtk_sync_autostart()
+    if not units_stopped or not _cron_removal_complete(cron_status):
+        neutralized = _neutralize_switcher()
+        drained = _wait_for_switchers() if neutralized else False
+        detail = " (switcher neutralized)" if neutralized and drained else ""
+        fail(tr('Theme switch pinned mode not installed — previous schedule could not be stopped safely{detail}', detail=detail))
+        return
+    if not _neutralize_switcher() or not _wait_for_switchers():
+        fail(tr('Theme switch pinned mode not installed — the old switcher could not be neutralized safely'))
+        return
+    # The Control Center's Settings button uses this launcher even when the
+    # automatic light/dark switcher is intentionally absent.
+    from settings_launcher import install as install_settings_launcher
+    try:
+        install_settings_launcher(REPO_ROOT, enabled=True)
+    except (OSError, ValueError) as error:
+        fail(tr("Could not install desktop settings launcher: {error}", error=error))
+
+
 def install() -> None:
     # 0.36.x-0.38.x installed a portal watcher that could replay a stale
     # appearance value over the scheduled/install target. It is no longer part
@@ -327,8 +351,8 @@ def install() -> None:
 
     if not should_install():
         # Tahoe Lite pins light/dark. Remove a switcher left by an older
-        # install instead of reinstalling a binary that nothing should call.
-        uninstall()
+        # install, but keep the Settings launcher used by Control Center.
+        _remove_fixed_mode()
         return
 
     BIN_DEST.parent.mkdir(parents=True, exist_ok=True)

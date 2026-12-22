@@ -233,8 +233,7 @@ Riesgos a revisar:
 
 ## 7. Decisiones pendientes
 
-- ¿Se elimina el colorizer también del código del instalador y del paquete instalado, o solo se deja fuera del layout?
-- ¿Se elimina `theme_switch` por completo en lite o se conserva como opción?
+- Resuelto: colorizer fuera del instalador/layout y del paquete instalado; `theme_switch` solo se instala en modo `auto`.
 - ¿Se acepta una única captura final para validar visualmente la barra/dock después de tocar el layout, o se valida solo por logs?
 - ¿Se reescribe el historial de Git para reducir los 915 MB, o solo se limpia la basura con `git gc`?
 
@@ -274,13 +273,13 @@ Implementado y verificado en local:
 - `theme_switch` queda desactivado en modo fijo: se retiró el binario y el instalador ya no lo reinstala; no hay unidades ni autostart.
 - `git gc --prune=now` recuperó la basura de Git: `.git` bajó de 915 MB a ~517 MB y `size-garbage` quedó en 0. También se limpiaron los `__pycache__` de `src/` y `tests/`.
 - El aviso de `KPlugin.Id` en el `.so` sigue ahí; se acepta porque el preflight y los tests del proyecto lo necesitan. La alternativa sería un refactor del instalador, no un cambio de una línea.
-- Pruebas focalizadas: 75 pasadas y 36 omitidas (`test_lite_stability_contracts`, `test_layout_step`, `test_launcher_presets`, `test_plasmoids_step`).
-- Fallos preexistentes del perfil completo que no se han tocado: `test_static` (versión `0.1.0-lite` no semver, lista de features y assets GTK), `test_preflight` (entorno sin qmake6), `test_dock_defaults` (falta PIL) y algunos casos de `test_edition_transition`/clipboard que dependen de piezas retiradas del lite.
+- Gate lite: **224 pasan, 38 omiten** (`./test-lite`, ~67 s). `test_theme_switch`: **119 pasan, 4 omiten**.
+- La suite completa se usa como foto histórica: **2997 pasan, 276 fallan, 69 omiten**; los fallos son de features/assets retirados del lite, no del gate rápido.
 
 Pendiente de este lote:
 
 - No se han tocado iconos, fuentes ni wallpapers: cualquier reducción de assets necesita una decisión visual aparte.
-- Los cambios están en un commit local; el push a `origin/main` queda pendiente de tu confirmación.
+- Los cambios están en `origin/main` (últimos commits: `7dc46f59`, `ad2da32f`, `8a6d99a5`).
 
 ## 10. Auditoría de código y limpieza (2026-12-22)
 
@@ -289,7 +288,7 @@ Aplicado:
 - Eliminado el Spotlight Python antiguo (`src/scripts/steps/spotlight.py`) y su test. El Spotlight nativo del launcher sigue siendo el único.
 - Eliminado `panel.colorizer` también de los layouts de `look-and-feel` Light/Dark y de las copias instaladas. Ya no puede volver al aplicar el tema global.
 - `features.json` sin las claves retiradas `acrylic_glass` y `rounded_corners`.
-- `theme_switch` desactivado en modo fijo con `should_install()`; instala solo en `auto` y limpia una instalación anterior en fijo.
+- `theme_switch` desactivado en modo fijo con `should_install()`; instala solo en `auto`, y en fijo limpia el conmutador pero **conserva `mac-tahoe-settings`** para el botón Ajustes del Centro de Control.
 - Regenerado `component-hashes.json`; eliminados `__pycache__` y basura de Git.
 - Añadido `test-lite` como gate rápido; `docs/proyecto/` es la documentación de trabajo.
 
