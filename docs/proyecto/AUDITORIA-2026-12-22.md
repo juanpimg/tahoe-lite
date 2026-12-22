@@ -339,3 +339,15 @@ Se conserva a propósito:
   paneles lite instalados tras instalar y ausentes tras desinstalar.
 - Overlay desechable eliminada; base preparada (~14 GB) y logs de evidencia
   conservados en `build/vm-cache` / `build/vm-qualification`.
+
+### Cierre del aviso de `theme_switch`
+
+- Causa: `_synchronize_appearance` comparaba las claves GTK del snapshot
+  (`gtk`, `gnome-gtk-theme`, `gnome-color-scheme`) aunque lite no instala
+  tema GTK; el snapshot quedaba en `light` y el retorno era 1.
+- Corrección: cuando no existe `~/.themes/MacTahoeLiquidKde-{Dark,Light}`, esas
+  claves se ignoran; en la edición completa siguen validándose. Prueba nueva:
+  `test_lite_fixed_mode_accepts_absent_gtk_theme`.
+- Script versionado `tests/vm/qualify_lite.sh`: arranca la overlay, configura
+  red/DNS y ejecuta `qualify.py --lite`. Última pasada: **PASS** (267,6 s
+  totales; install 204,67 s; sin `Theme switch failed` en `install.log`).

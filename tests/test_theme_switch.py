@@ -2503,3 +2503,38 @@ def test_transition_respects_compositor_animation_support(monkeypatch, capsys, a
     missing = ts._restore_or_warn_foreign_effects([transition])
     assert bool(missing) == expect_warning
     assert (transition in capsys.readouterr().err) == expect_warning
+
+def test_lite_fixed_mode_accepts_absent_gtk_theme(monkeypatch, tmp_path):
+    import contextlib
+    import theme_switch
+
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setattr(theme_switch, "button_position", lambda: "keep")
+    monkeypatch.setattr(theme_switch, "preserve_button_layout",
+                        lambda _keep: contextlib.nullcontext())
+    monkeypatch.setattr(theme_switch, "_apply_unlocked",
+                        lambda mode, context="": True)
+    monkeypatch.setattr(theme_switch, "_read_appearance_state", lambda: {})
+    monkeypatch.setattr(theme_switch, "_save_appearance_state", lambda _record: None)
+
+    class Guard:
+        def __init__(self, target, *, follow_colors=False):
+            self.previous = {
+                "colors": target, "global": target, "plasma": target,
+                "kvantum": target, "gtk": "light", "gnome-gtk-theme": "light",
+                "gnome-color-scheme": "light", "automatic": False,
+            }
+
+        def check(self):
+            pass
+
+    monkeypatch.setattr(theme_switch, "_AppearanceGuard", Guard)
+
+    # Lite: no GTK theme is installed, so stale GTK/gnome entries are ignored.
+    assert theme_switch._synchronize_appearance("dark", "dark", context="install") is True
+
+    # Full edition: a real GTK theme is installed and its mismatch still fails.
+    (home / ".themes/MacTahoeLiquidKde-Dark").mkdir(parents=True)
+    assert theme_switch._synchronize_appearance("dark", "dark", context="install") is False

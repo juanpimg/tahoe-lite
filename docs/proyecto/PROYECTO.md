@@ -34,9 +34,10 @@ Estable en lo esencial:
 Validación VM:
 
 - Base KDE neon sellada en `build/vm-cache/prepared/neon` (~14 GB).
-- `qualify.py --lite` **PASS** en KDE neon (Plasma 6.8.4, Qt 6.12.0):
+- `tests/vm/qualify_lite.sh` **PASS** en KDE neon (Plasma 6.8.4, Qt 6.12.0):
   instalación, probe lite, reinicio, desinstalación y probe final.
 - Los probes omiten GTK y `liquidglass` cuando `features.json` los desactiva.
+- El aviso de `theme_switch` ya no aparece en instalaciones lite.
 
 Pendiente:
 - Decidir si se recortan iconos, fuentes o wallpapers (requiere aprobación

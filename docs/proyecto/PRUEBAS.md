@@ -118,13 +118,17 @@ journalctl --user -u plasma-plasmashell.service --since "10 minutes ago" \
 Objetivo: sin `empty dialog`, sin `invalid window`, sin `fatal`, sin
 `Binding loop` y sin `speaker.svg`.
 
-Resultado real con probes lite-aware:
+Resultado real con probes lite-aware (PASS; sin aviso de `theme_switch`):
 
 ```bash
-python3 tests/vm/qualify.py neon --output build/vm-qualification/results-lite \
-  --poweroff --lite
+# Script versionado: arranca la base, configura red/DNS y ejecuta qualify --lite
+tests/vm/qualify_lite.sh
 # ['neon']: PASS ... install, dark, reboot, uninstall, uninstalled
 ```
+
+El script usa `VM_NET_RESTRICT=off`, la ruta `10.0.2.2`, DNS `10.0.2.3`
+y `hosts: files dns`; la base preparada debe existir en
+`build/vm-cache/prepared/neon`.
 
 La pasada completa del harness sin `--lite` exige GTK y `liquidglass`; no es
 una regresión del perfil lite. La base neon conserva el SDK y se reutiliza con

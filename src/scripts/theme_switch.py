@@ -2259,6 +2259,11 @@ class _AppearanceGuard:
             raise _AppearanceChanged(changed, snapshot["automatic"])
 
 
+def _gtk_theme_installed(mode: str) -> bool:
+    name = "MacTahoeLiquidKde-Dark" if mode == "dark" else "MacTahoeLiquidKde-Light"
+    return (Path.home() / ".themes" / name).is_dir()
+
+
 def _synchronize_appearance(mode: str, preference: str, *, context: str = "user") -> bool:
     """Called with the transition lock held; re-read intent after cancellation."""
     global _APPEARANCE_GUARD
@@ -2279,8 +2284,10 @@ def _synchronize_appearance(mode: str, preference: str, *, context: str = "user"
             continue
         finally:
             _APPEARANCE_GUARD = None
+        gtk_keys = {"gtk", "gnome-gtk-theme", "gnome-color-scheme"}
         if any(value in ("light", "dark") and value != mode
-               for key, value in snapshot.items() if key != "automatic"):
+               for key, value in snapshot.items()
+               if key != "automatic" and (key not in gtk_keys or _gtk_theme_installed(mode))):
             success = False
         previous = _read_appearance_state()
         record = {"preference": preference, "observed": snapshot,
