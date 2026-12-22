@@ -1,0 +1,85 @@
+{
+  "distro": "neon",
+  "started": "2026-12-22T16:44:50.592572+00:00",
+  "status": "pass",
+  "phases": [
+    {
+      "name": "mount-source",
+      "started": "2026-12-22T16:44:50.752356+00:00",
+      "finished": "2026-12-22T16:44:50.910242+00:00",
+      "seconds": 0.16,
+      "exit_code": 0
+    },
+    {
+      "name": "prepare",
+      "started": "2026-12-22T16:44:50.910419+00:00",
+      "finished": "2026-12-22T16:44:54.203496+00:00",
+      "seconds": 3.29,
+      "exit_code": 0
+    },
+    {
+      "name": "baseline",
+      "started": "2026-12-22T16:44:54.203624+00:00",
+      "finished": "2026-12-22T16:44:54.522496+00:00",
+      "seconds": 0.32,
+      "exit_code": 0
+    },
+    {
+      "name": "screen-unlocked",
+      "started": "2026-12-22T16:44:54.668150+00:00",
+      "finished": "2026-12-22T16:44:54.922346+00:00",
+      "seconds": 0.25,
+      "exit_code": 0
+    },
+    {
+      "name": "apps-profile",
+      "started": "2026-12-22T16:44:54.922536+00:00",
+      "finished": "2026-12-22T16:44:57.190253+00:00",
+      "seconds": 2.27,
+      "exit_code": 0
+    },
+    {
+      "name": "resolution",
+      "started": "2026-12-22T16:44:57.190401+00:00",
+      "finished": "2026-12-22T16:44:57.477715+00:00",
+      "seconds": 0.29,
+      "exit_code": 0
+    },
+    {
+      "name": "install",
+      "started": "2026-12-22T16:44:57.477911+00:00",
+      "finished": "2026-12-22T16:47:51.783100+00:00",
+      "seconds": 174.31,
+      "exit_code": 0
+    },
+    {
+      "name": "dark",
+      "started": "2026-12-22T16:47:51.783271+00:00",
+      "finished": "2026-12-22T16:47:52.325636+00:00",
+      "seconds": 0.54,
+      "exit_code": 0
+    },
+    {
+      "name": "reboot",
+      "started": "2026-12-22T16:48:20.233835+00:00",
+      "finished": "2026-12-22T16:48:20.610346+00:00",
+      "seconds": 0.38,
+      "exit_code": 0
+    },
+    {
+      "name": "uninstall",
+      "started": "2026-12-22T16:48:20.734990+00:00",
+      "finished": "2026-12-22T16:48:27.317448+00:00",
+      "seconds": 6.58,
+      "exit_code": 0
+    },
+    {
+      "name": "uninstalled",
+      "started": "2026-12-22T16:48:27.317629+00:00",
+      "finished": "2026-12-22T16:48:27.741790+00:00",
+      "seconds": 0.42,
+      "exit_code": 0
+    }
+  ],
+  "finished": "2026-12-22T16:48:27.908994+00:00"
+}

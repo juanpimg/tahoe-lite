@@ -1,0 +1,187 @@
+{
+  "mode": "uninstalled",
+  "expected_distro": "neon",
+  "timestamp": "2026-12-22T16:48:27.917123+00:00",
+  "distro": "neon",
+  "os_release": "PRETTY_NAME=\"KDE neon User Edition\"\nNAME=\"KDE neon\"\nVERSION_ID=\"24.04\"\nVERSION=\"User Edition\"\nVERSION_CODENAME=noble\nID=neon\nID_LIKE=\"ubuntu debian\"\nHOME_URL=\"https://neon.kde.org/\"\nSUPPORT_URL=\"https://neon.kde.org/\"\nBUG_REPORT_URL=\"https://bugs.kde.org/\"\nPRIVACY_POLICY_URL=\"https://kde.org/privacypolicy/\"\nUBUNTU_CODENAME=noble\nLOGO=start-here-kde-neon",
+  "kernel": "7.0.0-56-generic",
+  "plasma": "plasmashell 6.8.4",
+  "qt": "6.12.0",
+  "init_system": "systemd",
+  "shell_pid": "2560",
+  "compositor_pid": "1205",
+  "panels": [
+    {
+      "id": 2,
+      "location": "bottom",
+      "hiding": "none",
+      "widgets": [
+        "org.kde.plasma.kickoff",
+        "org.kde.plasma.pager",
+        "org.kde.plasma.icontasks",
+        "org.kde.plasma.marginsseparator",
+        "org.kde.plasma.systemtray",
+        "org.kde.plasma.digitalclock",
+        "org.kde.plasma.showdesktop"
+      ]
+    }
+  ],
+  "loaded_effects": [
+    "shakecursor",
+    "outputlocator",
+    "colorpicker",
+    "zoom",
+    "screenedge",
+    "blur",
+    "windowview",
+    "tileseditor",
+    "overview",
+    "highlightwindow",
+    "systembell",
+    "kscreen"
+  ],
+  "boot_id": "475245f0-d2ac-4ab5-8757-72b1954958ae",
+  "original_gtk_profile_saved": false,
+  "last_run": {
+    "script": "uninstall",
+    "argv": [],
+    "command": "./uninstall",
+    "cwd": "/home/tester/macos-tahoe-liquid-kde",
+    "theme_mode": "dark",
+    "status": "completed",
+    "started_at": "2026-12-22T16:48:21+00:00",
+    "finished_at": "2026-12-22T16:48:27+00:00",
+    "exit_code": 0,
+    "steps": [
+      {
+        "component": "theme_switch",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:21+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:21+00:00"
+      },
+      {
+        "component": "oled_care",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:21+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:22+00:00"
+      },
+      {
+        "component": "layout",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:22+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:22+00:00"
+      },
+      {
+        "component": "fonts",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:22+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:24+00:00"
+      },
+      {
+        "component": "color_schemes",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:24+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:24+00:00"
+      },
+      {
+        "component": "plasma_theme",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:24+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:25+00:00"
+      },
+      {
+        "component": "window_decorations",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:25+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:25+00:00"
+      },
+      {
+        "component": "kvantum",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:25+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:25+00:00"
+      },
+      {
+        "component": "icons",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:25+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:27+00:00"
+      },
+      {
+        "component": "cursors",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:27+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:27+00:00"
+      },
+      {
+        "component": "global_theme",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:27+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:27+00:00"
+      },
+      {
+        "component": "wallpapers",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:27+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:27+00:00"
+      },
+      {
+        "component": "kconf_update",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:27+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:27+00:00"
+      },
+      {
+        "component": "plasmoids",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:27+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:27+00:00"
+      },
+      {
+        "component": "globalmenu",
+        "operation": "uninstall",
+        "started_at": "2026-12-22T16:48:27+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:27+00:00"
+      },
+      {
+        "component": "apply",
+        "operation": "restore_desktop",
+        "started_at": "2026-12-22T16:48:27+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:48:27+00:00"
+      }
+    ]
+  },
+  "status": "pass"
+}

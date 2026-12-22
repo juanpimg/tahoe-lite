@@ -1,0 +1,460 @@
+{
+  "mode": "dark",
+  "expected_distro": "neon",
+  "timestamp": "2026-12-22T16:47:52.107838+00:00",
+  "distro": "neon",
+  "os_release": "PRETTY_NAME=\"KDE neon User Edition\"\nNAME=\"KDE neon\"\nVERSION_ID=\"24.04\"\nVERSION=\"User Edition\"\nVERSION_CODENAME=noble\nID=neon\nID_LIKE=\"ubuntu debian\"\nHOME_URL=\"https://neon.kde.org/\"\nSUPPORT_URL=\"https://neon.kde.org/\"\nBUG_REPORT_URL=\"https://bugs.kde.org/\"\nPRIVACY_POLICY_URL=\"https://kde.org/privacypolicy/\"\nUBUNTU_CODENAME=noble\nLOGO=start-here-kde-neon",
+  "kernel": "7.0.0-56-generic",
+  "plasma": "plasmashell 6.8.4",
+  "qt": "6.12.0",
+  "init_system": "systemd",
+  "shell_pid": "7130",
+  "compositor_pid": "1199",
+  "panels": [
+    {
+      "id": 27,
+      "location": "top",
+      "hiding": "none",
+      "widgets": [
+        "org.kde.mac.tahoe.liquid.globalmenu",
+        "org.kde.plasma.panelspacer",
+        "org.kde.plasma.systemtray",
+        "org.kde.mac-tahoe-liquid-kde.acrylicglass",
+        "org.kde.mac-tahoe-liquid-kde.notifications",
+        "org.kde.mac-tahoe-liquid-kde.bluetooth",
+        "org.kde.mac-tahoe-liquid-kde.wifi",
+        "org.kde.mac-tahoe-liquid-kde.battery",
+        "org.kde.mac-tahoe-liquid-kde.controlcenter",
+        "org.kde.plasma.marginsseparator",
+        "org.kde.plasma.panelspacer",
+        "org.kde.plasma.digitalclock",
+        "org.kde.plasma.panelspacer"
+      ]
+    },
+    {
+      "id": 56,
+      "location": "bottom",
+      "hiding": "none",
+      "widgets": [
+        "org.kde.mac-tahoe-liquid-kde.launcher",
+        "org.kde.mac.tahoe.liquid.icontasks",
+        "org.kde.mac-tahoe-liquid-kde.dockseparator",
+        "org.kde.mac-tahoe-liquid-kde.downloads",
+        "org.kde.mac-tahoe-liquid-kde.trashcan"
+      ]
+    }
+  ],
+  "loaded_effects": [
+    "shakecursor",
+    "outputlocator",
+    "colorpicker",
+    "zoom",
+    "screenedge",
+    "blur",
+    "windowview",
+    "tileseditor",
+    "overview",
+    "highlightwindow",
+    "systembell",
+    "kscreen"
+  ],
+  "boot_id": "109ccf66-920c-48b9-969b-27724adea2f9",
+  "original_gtk_profile_saved": false,
+  "appearance": {
+    "Window controls": "__aurorae__svg__MacTahoeLiquidKde-Dark",
+    "Plasma": "MacTahoeLiquidKde-Dark",
+    "Qt": "MacTahoeLiquidKdeDark",
+    "Kvantum": "mac-tahoe-liquid-kdeDark"
+  },
+  "glass_build_matches": "disabled",
+  "last_run": {
+    "script": "install",
+    "argv": [
+      "--dark"
+    ],
+    "command": "./install --dark",
+    "cwd": "/home/tester/macos-tahoe-liquid-kde",
+    "theme_mode": "dark",
+    "status": "completed",
+    "started_at": "2026-12-22T16:44:57+00:00",
+    "finished_at": "2026-12-22T16:47:51+00:00",
+    "exit_code": 0,
+    "steps": [
+      {
+        "component": "kvantum",
+        "operation": "build",
+        "started_at": "2026-12-22T16:45:05+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:45:31+00:00"
+      },
+      {
+        "component": "plasmoids",
+        "operation": "build",
+        "started_at": "2026-12-22T16:45:31+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:45:40+00:00"
+      },
+      {
+        "component": "globalmenu",
+        "operation": "build",
+        "started_at": "2026-12-22T16:45:40+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:46:56+00:00"
+      },
+      {
+        "component": "fonts",
+        "operation": "install",
+        "started_at": "2026-12-22T16:46:56+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:46:58+00:00"
+      },
+      {
+        "component": "color_schemes",
+        "operation": "install",
+        "started_at": "2026-12-22T16:46:58+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:46:58+00:00"
+      },
+      {
+        "component": "plasma_theme",
+        "operation": "install",
+        "started_at": "2026-12-22T16:46:58+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:46:58+00:00"
+      },
+      {
+        "component": "window_decorations",
+        "operation": "install",
+        "started_at": "2026-12-22T16:46:58+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:46:58+00:00"
+      },
+      {
+        "component": "kvantum",
+        "operation": "install",
+        "started_at": "2026-12-22T16:46:58+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:46:58+00:00"
+      },
+      {
+        "component": "icons",
+        "operation": "install",
+        "started_at": "2026-12-22T16:46:58+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:02+00:00"
+      },
+      {
+        "component": "cursors",
+        "operation": "install",
+        "started_at": "2026-12-22T16:47:02+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:02+00:00"
+      },
+      {
+        "component": "global_theme",
+        "operation": "install",
+        "started_at": "2026-12-22T16:47:02+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:02+00:00"
+      },
+      {
+        "component": "wallpapers",
+        "operation": "install",
+        "started_at": "2026-12-22T16:47:02+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:02+00:00"
+      },
+      {
+        "component": "kconf_update",
+        "operation": "install",
+        "started_at": "2026-12-22T16:47:02+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:02+00:00"
+      },
+      {
+        "component": "plasmoids",
+        "operation": "install",
+        "started_at": "2026-12-22T16:47:02+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:02+00:00"
+      },
+      {
+        "component": "globalmenu",
+        "operation": "install",
+        "started_at": "2026-12-22T16:47:02+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:02+00:00"
+      },
+      {
+        "component": "theme_switch",
+        "operation": "install",
+        "started_at": "2026-12-22T16:47:02+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:02+00:00"
+      },
+      {
+        "component": "oled_care",
+        "operation": "install",
+        "started_at": "2026-12-22T16:47:02+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:03+00:00"
+      },
+      {
+        "component": "apply",
+        "operation": "install",
+        "started_at": "2026-12-22T16:47:03+00:00",
+        "status": "warning",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:23+00:00",
+        "messages": [
+          "Theme switch failed (exit 1)"
+        ]
+      },
+      {
+        "component": "plasmoids",
+        "operation": "migrate_widget_spacing",
+        "started_at": "2026-12-22T16:47:23+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:23+00:00"
+      },
+      {
+        "component": "apply",
+        "operation": "restart_plasma",
+        "started_at": "2026-12-22T16:47:23+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:33+00:00"
+      },
+      {
+        "component": "layout",
+        "operation": "install",
+        "started_at": "2026-12-22T16:47:33+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:41+00:00"
+      },
+      {
+        "component": "layout",
+        "operation": "migrate_status_controls",
+        "started_at": "2026-12-22T16:47:41+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:41+00:00"
+      },
+      {
+        "component": "apply",
+        "operation": "restart_plasma",
+        "started_at": "2026-12-22T16:47:41+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:51+00:00"
+      },
+      {
+        "component": "layout",
+        "operation": "finish_reset",
+        "started_at": "2026-12-22T16:47:51+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:51+00:00"
+      },
+      {
+        "component": "plasmoids",
+        "operation": "migrate_settings_context",
+        "started_at": "2026-12-22T16:47:51+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:51+00:00"
+      },
+      {
+        "component": "plasmoids",
+        "operation": "place_desktop_widgets",
+        "started_at": "2026-12-22T16:47:51+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:51+00:00"
+      },
+      {
+        "component": "layout",
+        "operation": "configure_dock",
+        "started_at": "2026-12-22T16:47:51+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:51+00:00"
+      },
+      {
+        "component": "theme_switch",
+        "operation": "start_schedule",
+        "started_at": "2026-12-22T16:47:51+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:51+00:00"
+      },
+      {
+        "component": "layout",
+        "operation": "verify_installed_dock",
+        "started_at": "2026-12-22T16:47:51+00:00",
+        "status": "completed",
+        "exit_code": 0,
+        "finished_at": "2026-12-22T16:47:51+00:00"
+      }
+    ],
+    "install": {
+      "source_version": "0.0.0",
+      "edition": "MacTahoe",
+      "existing_install": false,
+      "session": "wayland",
+      "layout": "reset",
+      "panels_before": {
+        "panels": [
+          {
+            "id": 2,
+            "screen": 0,
+            "edge": "bottom",
+            "hiding": "none",
+            "widgets": [
+              {
+                "type": "org.kde.plasma.kickoff",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.pager",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.icontasks",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.marginsseparator",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.systemtray",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.digitalclock",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.showdesktop",
+                "registered": true
+              }
+            ]
+          }
+        ]
+      },
+      "panels_after": {
+        "panels": [
+          {
+            "id": 27,
+            "screen": 0,
+            "edge": "top",
+            "hiding": "none",
+            "widgets": [
+              {
+                "type": "org.kde.mac.tahoe.liquid.globalmenu",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.panelspacer",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.systemtray",
+                "registered": true
+              },
+              {
+                "type": "org.kde.mac-tahoe-liquid-kde.acrylicglass",
+                "registered": true
+              },
+              {
+                "type": "org.kde.mac-tahoe-liquid-kde.notifications",
+                "registered": true
+              },
+              {
+                "type": "org.kde.mac-tahoe-liquid-kde.bluetooth",
+                "registered": true
+              },
+              {
+                "type": "org.kde.mac-tahoe-liquid-kde.wifi",
+                "registered": true
+              },
+              {
+                "type": "org.kde.mac-tahoe-liquid-kde.battery",
+                "registered": true
+              },
+              {
+                "type": "org.kde.mac-tahoe-liquid-kde.controlcenter",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.marginsseparator",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.panelspacer",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.digitalclock",
+                "registered": true
+              },
+              {
+                "type": "org.kde.plasma.panelspacer",
+                "registered": true
+              }
+            ]
+          },
+          {
+            "id": 56,
+            "screen": 0,
+            "edge": "bottom",
+            "hiding": "none",
+            "widgets": [
+              {
+                "type": "org.kde.mac-tahoe-liquid-kde.launcher",
+                "registered": true
+              },
+              {
+                "type": "org.kde.mac.tahoe.liquid.icontasks",
+                "registered": true
+              },
+              {
+                "type": "org.kde.mac-tahoe-liquid-kde.dockseparator",
+                "registered": true
+              },
+              {
+                "type": "org.kde.mac-tahoe-liquid-kde.downloads",
+                "registered": true
+              },
+              {
+                "type": "org.kde.mac-tahoe-liquid-kde.trashcan",
+                "registered": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "status": "pass"
+}
