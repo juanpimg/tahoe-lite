@@ -9,6 +9,7 @@
 # Tahoe Lite
 
 **Tahoe Lite** (versión `0.1.0-lite`) es un fork ligero y no oficial de
+> Documentación de trabajo: [docs/proyecto/PROYECTO.md](docs/proyecto/PROYECTO.md).
 [macOS Tahoe Liquid KDE](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde)
 de [lestercorderomurillo](https://github.com/lestercorderomurillo), distribuido
 bajo la licencia **GNU GPL v3 o posterior** (GPL-3.0-or-later).
