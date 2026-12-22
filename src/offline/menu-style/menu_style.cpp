@@ -194,9 +194,76 @@ bool backdropIsLight(const QWidget *widget, const QStyleOption *option)
     return false;
 }
 
+
+namespace {
+bool isQuickWindow(const QWindow *window)
+{
+    for (const QMetaObject *meta = window->metaObject(); meta; meta = meta->superClass()) {
+        if (qstrcmp(meta->className(), "QQuickWindow") == 0)
+            return true;
+    }
+    return false;
+}
+
+// Qt Quick windows painted from the application palette (Polkit's Kirigami
+// authentication dialog, hybrid QtWidgets+QML apps) inherit Kvantum's
+// translucent window color but never call KWindowEffects themselves. KWin
+// 6.7+ only blurs behind windows that register a blur region, so request the
+// whole window for those top-level QQuick windows when the palette window color
+// is translucent. Opaque palettes add no filter and zero runtime overhead.
+class QuickWindowBlur final : public QObject {
+public:
+    explicit QuickWindowBlur(QObject *parent) : QObject(parent) {}
+
+    void request(QWindow *window)
+    {
+        if (!window || !window->isTopLevel() || !isQuickWindow(window))
+            return;
+        if (!window->isVisible()
+            || QGuiApplication::palette().color(QPalette::Window).alpha() >= 255)
+            return;
+        KWindowEffects::enableBlurBehind(window, true);
+    }
+
+    void start()
+    {
+        if (qApp)
+            qApp->installEventFilter(this);
+        for (QWindow *window : QGuiApplication::allWindows())
+            request(window);
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        const auto type = event->type();
+        if (type == QEvent::Show || type == QEvent::PlatformSurface) {
+            if (auto *window = qobject_cast<QWindow *>(watched))
+                request(window);
+        }
+        return false;
+    }
+};
+
+QuickWindowBlur *quickWindowBlur()
+{
+    static QuickWindowBlur *helper = nullptr;
+    if (!helper && qApp) {
+        helper = new QuickWindowBlur(qApp);
+        helper->start();
+    }
+    return helper;
+}
+}
+
 class MenuStyle final : public QProxyStyle {
 public:
     explicit MenuStyle(QStyle *base) : QProxyStyle(base) {}
+    void polish(QApplication *app) override {
+        QProxyStyle::polish(app);
+        if (app && app->palette().color(QPalette::Window).alpha() < 255)
+            quickWindowBlur();
+    }
     bool themed(const QWidget *widget) const {
         if (!qobject_cast<const QMenu *>(widget) || widget->testAttribute(Qt::WA_StyleSheetTarget)) return false;
         const auto config = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);

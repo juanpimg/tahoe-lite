@@ -1,0 +1,62 @@
+# Blur ausente en KWin 6.8 — diagnóstico y arreglo
+
+Fecha: 2026-12-22. Reporte: el diálogo de autenticación de Polkit se ve
+translúcido pero el texto de detrás queda nítido (sin blur).
+
+## Causa
+
+1. El perfil lite retiró el efecto KWin propio (`liquidglass`/acrylic-glass)
+   y dejó el blur nativo (`kwinrc [Plugins] blurEnabled=true`, cargado y
+   activo según `org.kde.KWin /Effects`).
+2. KWin 6.7+ eliminó `org_kde_kwin_blur` y solo anuncia
+   `ext_background_effect_manager_v1`. El blur solo se aplica a ventanas que
+   registran una región de blur (KF6 `KWindowEffects::enableBlurBehind`, que
+   usa el protocolo nuevo en KF6 6.33/KWin 6.8).
+3. El diálogo de Polkit (`polkit-kde-agent`, QML `QuickAuthDialog.qml`) es un
+   proceso híbrido: crea `QApplication` con el estilo `MacTahoe` (que envuelve
+   Kvantum) y una ventana `Kirigami.AbstractApplicationWindow`. Kvantum fija
+   `QPalette::Window` al color del tema con alfa 140/255:
+   `#2a2a2a8C` en oscuro y `#f5f5f58C` en claro. Kirigami pinta el fondo con
+   ese color.
+4. Las ventanas QtWidgets piden blur mediante Kvantum (`BlurHelper`), pero la
+   ventana QQuick de Kirigami no lo pide: no hay petición de región de blur, así
+   que KWin la deja translúcida sin difuminar el fondo (texto visible y nítido).
+
+## Evidencia
+
+- Sonda `KWindowEffects::isEffectAvailable(BlurBehind)` en la sesión real:
+  `0` inmediato (antes de que llegue `capabilities`) y `1` tras 500 ms de bucle
+  de eventos. KWin sí ofrece blur.
+- Sonda de paleta offscreen: estilo Fusion → `Window (239,239,239,255)`;
+  estilo `MacTahoe`/`kvantum` → `Window (42,42,42,140)`;
+  `Kirigami.Theme.backgroundColor` con `MacTahoe` → `(42,42,42,140)`.
+- En un KWin 6.8.4 virtual anidado (`--virtual --socket wayland-nested`,
+  sin tocar la sesión viva), una ventana QQuickView con estilo `MacTahoe`:
+  - antes del arreglo: 0 llamadas `set_blur_region` en `WAYLAND_DEBUG=client`;
+  - con el plugin modificado: 4 llamadas `set_blur_region`, más
+    `get_background_effect` y `capabilities(1)`.
+
+## Arreglo
+
+`src/offline/menu-style/menu_style.cpp`:
+
+- `MenuStyle::polish(QApplication *)` comprueba que el `QPalette::Window` de la
+  app sea translúcido (`alpha < 255`).
+- Si lo es, instala un filtro de eventos de aplicación (`QuickWindowBlur`).
+  En `Show`/`PlatformSurface` de cada `QQuickWindow` de nivel superior pide
+  `KWindowEffects::enableBlurBehind(window, true)` (región completa), siempre
+  que la paleta siga siendo translúcida y la ventana visible.
+- No añade librerías ni procesos: reutiliza `KWindowEffects` ya enlazado por el
+  plugin y no cuesta nada en apps con paleta opaca (como Fusion/light opaco).
+
+## Estado de aplicación
+
+- Código y test de contrato: `tests/test_lite_stability_contracts.py::
+  test_style_plugin_requests_native_blur_for_translucent_quick_windows`.
+- El plugin instalado en `/usr/lib/qt6/plugins/styles/libmactahoestyle.so`
+  pertenece a root y este entorno no tiene sudo sin contraseña. Para aplicarlo
+  en la sesión viva hay que reinstalar el componente `kvantum`/`menu-style`
+  con el instalador (pide autenticación) y reiniciar las apps afectadas o la
+  sesión. Hasta entonces, el diálogo abierto seguirá con el plugin antiguo.
+- Prueba aislada: el plugin compilado en `build/temporal/menu-style-build` se
+  cargó con `QT_PLUGIN_PATH` en el KWin virtual y envió `set_blur_region`.

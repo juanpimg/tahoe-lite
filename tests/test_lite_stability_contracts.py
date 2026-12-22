@@ -117,3 +117,10 @@ def test_layout_disables_desktop_previews(monkeypatch, tmp_path):
                 "--group", "Configuration", "--group", "General",
                 "--key", key, "false") in calls, (key, calls)
     assert not any("7" in call for call in calls)
+
+def test_style_plugin_requests_native_blur_for_translucent_quick_windows():
+    source = (REPO / "src" / "offline" / "menu-style" / "menu_style.cpp").read_text()
+    assert "void polish(QApplication *app) override" in source
+    assert "palette().color(QPalette::Window).alpha() < 255" in source
+    assert 'qstrcmp(meta->className(), "QQuickWindow")' in source
+    assert "KWindowEffects::enableBlurBehind(window, true)" in source
