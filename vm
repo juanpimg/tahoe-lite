@@ -350,7 +350,9 @@ boot_prepared() {
     # QMP UNIX sockets have a short pathname limit. Use the guest's own cwd.
     cd "$prepared_directory"
     qmp_path=qmp.sock
-    VM_NET_RESTRICT=on
+    # Prepared previews default to no outbound network. Qualification runs
+    # that need apt may opt in explicitly with VM_NET_RESTRICT=off.
+    VM_NET_RESTRICT="${VM_NET_RESTRICT:-on}"
     qemu_command "$distro" "$prepared_directory" "$port" "${extra[@]}" -drive "file=$disk,if=virtio,format=qcow2"
     say "booting prepared $distro VM (loopback SSH port: $port)"
     "${QEMU_ARGV[@]}" &

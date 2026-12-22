@@ -60,7 +60,28 @@ otros assets retirados; no se consideran regresiones del runtime lite.
 
 El repo trae `./vm` (QEMU/KVM) y `tests/vm/qualify.py`. En este equipo ya
 están instalados `qemu-full`, `edk2-ovmf`, `cdrtools` y `sshpass`; la base
-KDE neon se está preparando bajo `build/vm-cache/`.
+KDE neon está sellada en `build/vm-cache/prepared/neon` (~13 GB) y las
+overlays de trabajo van en `build/vm-qualification/vm/run`.
+
+Nota de red de esta base neon: el camino `--prepared` de `./vm` restringe la
+salida a Internet por defecto. Para cualificación se habilita explícitamente:
+
+```bash
+export VM_NET_RESTRICT=off
+```
+
+Además, tras el reinicio el invitado puede quedarse sin ruta por defecto. Antes
+de lanzar `qualify.py` hay que fijar en la overlay:
+
+```bash
+sudo ip route replace default via 10.0.2.2 dev ens3
+sudo rm -f /etc/resolv.conf
+printf 'nameserver 10.0.2.3
+nameserver 1.1.1.1
+' | sudo tee /etc/resolv.conf
+```
+
+Así se evita que `apt` falle con `Temporary failure resolving`.
 
 ```bash
 export VM_PREPARED_DIR="$PWD/build/vm-bases"

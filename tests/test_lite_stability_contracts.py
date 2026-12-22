@@ -86,15 +86,6 @@ def test_sliders_use_theme_ink_instead_of_backdrop_sampling():
         assert "ink: Style.foreground" not in qml
 
 
-def test_theme_switcher_only_installs_for_auto_mode(monkeypatch):
-    from steps import theme_switch
-
-    monkeypatch.setattr(theme_switch, "theme_mode", lambda: "dark")
-    assert theme_switch.should_install() is False
-    monkeypatch.setattr(theme_switch, "theme_mode", lambda: "light")
-    assert theme_switch.should_install() is False
-    monkeypatch.setattr(theme_switch, "theme_mode", lambda: "auto")
-    assert theme_switch.should_install() is True
 
 
 def test_look_and_feel_layouts_do_not_add_panel_colorizer():

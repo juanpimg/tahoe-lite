@@ -127,7 +127,7 @@ Con `theme_mode: dark` el timer no se programa, pero `theme_switch` sigue ejecut
 - Ahora mismo no hay unidades systemd ni autostart activos, lo cual es correcto.
 - El código de `steps/theme_switch.py` sigue instalando el binario y tiene lógica de watcher/servicio.
 
-**Implementado:** `should_install()` solo devuelve verdadero con `theme_mode() == "auto"`. En modo fijo, `install()` ejecuta la limpieza de unidades/cron/autostart y retira el binario anterior en vez de reinstalarlo. En este equipo ya no queda `~/.local/bin/mac-tahoe-theme-switch`, ni unidades, ni autostart. Si en el futuro se quiere cambio manual de tema, habrá que reinstalarlo como opción explícita.
+**Corregido tras la VM:** `apply` necesita `mac-tahoe-theme-switch` para aplicar iconos/colores/cursor/tema; sin binario, la verificación se queda en Breeze. Por eso se reinstala el binario y el lanzador de Ajustes también en modo fijo. Lo que se elimina es la programación: sin unidades/timer ni autostart. En la VM la fase de aplicación falló con `Theme switcher missing or not executable` y se corrigió restaurando el binario.
 
 ### 4.7 Instalador y atomicidad — P2
 
@@ -233,7 +233,7 @@ Riesgos a revisar:
 
 ## 7. Decisiones pendientes
 
-- Resuelto: colorizer fuera del instalador/layout y del paquete instalado; `theme_switch` solo se instala en modo `auto`.
+- Resuelto: colorizer fuera del instalador/layout y del paquete instalado; `theme_switch` se instala en fijo solo como binario para `apply`, sin programación.
 - ¿Se acepta una única captura final para validar visualmente la barra/dock después de tocar el layout, o se valida solo por logs?
 - ¿Se reescribe el historial de Git para reducir los 915 MB, o solo se limpia la basura con `git gc`?
 
@@ -270,7 +270,7 @@ Implementado y verificado en local:
 - El backend compiló e instaló taskmanager/globalmenu; el Centro de Control abre en 486,4×755,2 y no aparecen `empty dialog`, `invalid window` ni errores fatales.
 - Los sliders de AudioView/DisplayView ya no muestrean el fondo dentro de su binding: usan `palette.windowText` (blanco en oscuro, negro en claro). Medición: **0 `Binding loop` al abrir y 0 durante los 4 s siguientes**, frente a ~426 antes.
 - `layout.py` conserva su `deps()` con `qdbus6:qt6-tools`; se restauró tras detectar que el borrado del bloque colorizer se lo había llevado por delante.
-- `theme_switch` queda desactivado en modo fijo: se retiró el binario y el instalador ya no lo reinstala; no hay unidades ni autostart.
+- `theme_switch` en modo fijo: el binario se reinstala (necesario para `apply`), pero no se programan unidades/timer ni autostart.
 - `git gc --prune=now` recuperó la basura de Git: `.git` bajó de 915 MB a ~517 MB y `size-garbage` quedó en 0. También se limpiaron los `__pycache__` de `src/` y `tests/`.
 - El aviso de `KPlugin.Id` en el `.so` sigue ahí; se acepta porque el preflight y los tests del proyecto lo necesitan. La alternativa sería un refactor del instalador, no un cambio de una línea.
 - Gate lite: **224 pasan, 38 omiten** (`./test-lite`, ~67 s). `test_theme_switch`: **119 pasan, 4 omiten**.
@@ -288,7 +288,7 @@ Aplicado:
 - Eliminado el Spotlight Python antiguo (`src/scripts/steps/spotlight.py`) y su test. El Spotlight nativo del launcher sigue siendo el único.
 - Eliminado `panel.colorizer` también de los layouts de `look-and-feel` Light/Dark y de las copias instaladas. Ya no puede volver al aplicar el tema global.
 - `features.json` sin las claves retiradas `acrylic_glass` y `rounded_corners`.
-- `theme_switch` desactivado en modo fijo con `should_install()`; instala solo en `auto`, y en fijo limpia el conmutador pero **conserva `mac-tahoe-settings`** para el botón Ajustes del Centro de Control.
+- `theme_switch` en modo fijo instala el binario y `mac-tahoe-settings`, pero no programa unidades/timer ni autostart.
 - Regenerado `component-hashes.json`; eliminados `__pycache__` y basura de Git.
 - Añadido `test-lite` como gate rápido; `docs/proyecto/` es la documentación de trabajo.
 

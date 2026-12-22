@@ -24,15 +24,16 @@ Estable en lo esencial:
   taskmanager.
 - `panel.colorizer` eliminado de la configuración, del layout lite y de los
   layouts del look-and-feel; el paquete instalado se retiró.
-- `theme_switch` desactivado en modo fijo: no se instala el binario ni se
-  crean unidades/autostart.
+- `theme_switch` en modo fijo: se instala el binario (lo necesita `apply` para
+  aplicar tema/iconos/colores), pero no se programan unidades, timer ni
+  autostart.
 - `previews=false` y `popups=false` en el escritorio: 1 `kioworker` en
   reposo en vez de 6.
 - Basura de Git limpia: `.git` bajó de ~915 MB a ~518 MB.
 
 Pendiente:
 
-- Validación de integración en la VM QEMU/KDE neon (QEMU ya instalado; base en preparación).
+- Validación de integración en la VM QEMU/KDE neon: base sellada en `build/vm-cache/prepared/neon`; `qualify.py` en ejecución.
 - Decidir si se recortan iconos, fuentes o wallpapers (requiere aprobación
   visual).
 - El aviso de `KPlugin.Id` en los `.so` se acepta: el preflight del proyecto
