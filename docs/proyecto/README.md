@@ -7,5 +7,6 @@ Documentos principales:
 - **[PROYECTO.md](PROYECTO.md)** — guía única: qué es, estado actual, arquitectura, instalación, decisiones y plan.
 - **[PRUEBAS.md](PRUEBAS.md)** — entorno aislado, comandos rápidos y validación en VM.
 - **[AUDITORIA-2026-12-22.md](AUDITORIA-2026-12-22.md)** — auditoría detallada de estabilidad, rendimiento y limpieza.
+- **[AUDITORIA-OPTIMIZACION-2026-12-22.md](AUDITORIA-OPTIMIZACION-2026-12-22.md)** — auditoría de optimización y plan de mejoras.
 
 Regla de trabajo: las pruebas de iteración se hacen en Xvfb o en una VM desechable; el escritorio real solo se toca para una comprobación final.
