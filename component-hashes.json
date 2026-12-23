@@ -35,7 +35,7 @@
     "plasmoids/org.kde.mac-tahoe-liquid-kde.notifications": "d8ff972b71c86309adcdbe4388dc32cd78261eac2ab76c9e2adc7dc5cfb30011",
     "plasmoids/org.kde.mac-tahoe-liquid-kde.trashcan": "81b7b383ea0894e99e652afbc5f4c12c12ff1564005324d7e0c3d59834373af4",
     "plasmoids/org.kde.mac-tahoe-liquid-kde.wifi": "ed2026f637c0995ed00d36247985b5e1f8cc2b4fec26070bf400a2a9a30aa74d",
-    "plasmoids/org.kde.mac.tahoe.liquid.globalmenu": "c9bbb7fc2aaf63973a50e347e9bd5421a50316533d953d756aeab6745f296a43",
+    "plasmoids/org.kde.mac.tahoe.liquid.globalmenu": "888d98ecfeb799e3c6f6f32d0484c5d107f2dde7dfbb30f9e6e19e109af9fce8",
     "plasmoids/org.kde.mac.tahoe.liquid.icontasks": "971e9e84f6e2ecd1e9892fcd02327c29fdfc8b37c749251031573254a2297042",
     "plasmoids/org.kde.mac.tahoe.liquid.taskmanager": "b4087ea6dd272dd874c0f3d243af51a6f764f57cd0bce2a7619da0cf378a6652",
     "recipe/acrylic_glass": "b2bcef204fac25b51e458701e2b6b9fd55b2bb0fb6cbad19592b73ee2b8a38d8",

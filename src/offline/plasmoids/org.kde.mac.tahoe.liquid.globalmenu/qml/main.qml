@@ -77,22 +77,15 @@ PlasmoidItem {
             NumberAnimation { duration: 110; easing.type: Easing.OutExpo }
         }
 
-        // The effect uses these same logical dimensions for pointer motion.
-        readonly property real cornerExtent: visible && root.Window.window?.visible
-            && Math.abs(width - root.screenGeometry.width) < 1 ? Math.min(12, height / 2) : 0
-        readonly property real cornerControlFraction: 0.28
-        Native.GlassSettings {
-            window: barTint.cornerExtent > 0 ? root.Window.window : null
-            displayCorners: Qt.size(barTint.cornerExtent, barTint.cornerControlFraction)
-        }
-
+        // Lite keeps the panel background's native rounded corners; it does not
+        // paint the dark display-corner wedges used by the Acrylic Glass effect.
         readonly property real shadowStrength: menuInk.foreground.hslLightness > 0.5 ? 0.128 : 0
         function scrimColor(position: real): color {
             const remaining = 1 - position
             return Qt.rgba(0, 0, 0, shadowStrength * remaining * remaining)
         }
 
-        // Fade only the backing shade. The corners and applets keep their own opacity.
+        // Fade only the backing shade. The applets keep their own opacity.
         gradient: Gradient {
             GradientStop { position: 0; color: barTint.scrimColor(0) }
             GradientStop { position: 0.125; color: barTint.scrimColor(0.125) }
@@ -105,38 +98,6 @@ PlasmoidItem {
             GradientStop { position: 1; color: "transparent" }
         }
 
-        Repeater {
-            model: barTint.cornerExtent > 0 ? 2 : 0
-
-            delegate: Shape {
-                id: corner
-                required property int index
-                readonly property real extent: barTint.cornerExtent
-                x: index === 0 ? 0 : barTint.width - width
-                width: extent
-                height: extent
-                antialiasing: true
-                preferredRendererType: Shape.CurveRenderer
-                transform: Scale {
-                    origin.x: corner.width / 2
-                    xScale: corner.index === 0 ? 1 : -1
-                }
-
-                ShapePath {
-                    fillColor: "#f20e1117"
-                    strokeWidth: -1
-                    startX: 0
-                    startY: 0
-                    PathLine { x: corner.extent; y: 0 }
-                    PathCubic {
-                        x: 0; y: corner.extent
-                        control1X: corner.extent * barTint.cornerControlFraction; control1Y: 0
-                        control2X: 0; control2Y: corner.extent * barTint.cornerControlFraction
-                    }
-                    PathLine { x: 0; y: 0 }
-                }
-            }
-        }
     }
 
     Component {
