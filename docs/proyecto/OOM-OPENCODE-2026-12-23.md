@@ -56,6 +56,23 @@ Agravantes temporales:
    El scope es un cgroup separado del de OpenCode; si el test se pasa de
    memoria, no arrastra al servidor.
 
+## Watchdog de OpenCode
+
+`~/.local/bin/opencode-watchdog` corre como autostart de sesión
+(`app-opencode\\x2dwatchdog@autostart.service`, ya activo). Vigila cada 30 s:
+
+- Si la AppImage de OpenCode no está corriendo → relanza la app.
+- Si la app está viva pero falta `opencode-cli serve --service` → reinicia la
+  app (que vuelve a arrancar el servidor).
+
+El relanzamiento usa `systemd-run --user --collect
+--property=ManagedOOMPreference=omit --property=OOMPolicy=continue
+--property=OOMScoreAdjust=-500`, así la app relanzada conserva las mismas
+protecciones OOM que la unidad normal. El autostart arranca en el próximo
+login (`xdg-desktop-autostart.target.wants`) y en esta sesión ya se ha
+iniciado manualmente. El log queda en
+`~/.local/state/opencode-watchdog.log`.
+
 ## Kernel OOM y `OOMPolicy=continue` (23 dic 2026, 07:19)
 
 Con las protecciones de oomd activas volvió a cerrarse, pero esta vez por el
