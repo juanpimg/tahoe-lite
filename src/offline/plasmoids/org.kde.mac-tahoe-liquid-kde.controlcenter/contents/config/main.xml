@@ -22,4 +22,5 @@
 <entry name="showMirroring" type="Bool"><default>true</default></entry>
 <entry name="showDarkMode" type="Bool"><default>true</default></entry>
 <entry name="showScreenshot" type="Bool"><default>true</default></entry>
+<entry name="showKeyboard" type="Bool"><default>true</default></entry>
 </group></kcfg>

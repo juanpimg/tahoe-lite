@@ -31,6 +31,7 @@ GLYPHS = {
     'moon': ('moon.fill', '1001BA', 20),
     'appearance': ('circle.lefthalf.filled', '100719', 22),
     'screenshot': ('camera.viewfinder', '1003BC', 24),
+    'keyboard': ('keyboard', '1001F3', 22),
     'mirroring': ('rectangle.on.rectangle', '1003E7', 24),
     'airplay': ('airplayaudio', '100462', 20),
     'sun': ('sun.max.fill', '1001AE', 22),

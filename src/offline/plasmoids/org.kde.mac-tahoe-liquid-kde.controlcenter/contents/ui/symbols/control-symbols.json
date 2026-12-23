@@ -52,6 +52,12 @@
       "source": "bundled Apple font (Medium); unchanged contours, uniform scale and translation",
       "sha256": "6a2e383ae24afd06b5e0ec45c8db2739b56a935b6f852858621a9af8ac6fb47d"
     },
+    "keyboard": {
+      "symbol": "keyboard",
+      "glyph": "uni1001F3.small",
+      "source": "bundled Apple font; unchanged contours, uniform scale and translation",
+      "sha256": "657eaf6fd5bd2236c3f06f81dfe31169238c4333a092a81f92e4e5b02a616df1"
+    },
     "mirroring": {
       "symbol": "rectangle.on.rectangle",
       "glyph": "uni1003E7.small",

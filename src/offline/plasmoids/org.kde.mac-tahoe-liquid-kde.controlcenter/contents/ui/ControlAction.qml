@@ -65,6 +65,9 @@ QQC.AbstractButton {
             width: action.symbolSize; height: width
             roundToIconSize: false
             source: Style.symbol(action.symbol)
+            // A tint or an active state replaces the glyph colour, which only
+            // works on a mask. Untinted symbols keep the theme's scheme colour.
+            isMask: action.active || action.symbolTint.a > 0
             color: action.active ? action.activeSymbolColor : action.symbolTint.a > 0 ? action.symbolTint : Style.foreground(this, Window.window, Kirigami.Theme.textColor)
             // An inactive service symbol (AirDrop Off) is dimmed, as on macOS.
             opacity: !action.enabled ? 0.35 : action.serviceOff ? 0.5 : 1

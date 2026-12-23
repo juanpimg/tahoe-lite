@@ -37,6 +37,8 @@ Item {
     implicitWidth: 316 + shadowMargin
     implicitHeight: 26 + shadowMargin + (section === "" ? grid.implicitHeight + 40 : detail.implicitHeight)
     ControlCommands { id: commands }
+    // asusctl is optional; the tile follows its availability.
+    KeyboardAura { id: aura }
     // A press outside the tiles (the shadow margin) closes the panel, as on macOS.
     MouseArea {
         anchors.fill: parent; z: -1
@@ -76,7 +78,7 @@ Item {
     property var energyProfiles: nativeEnergyProfiles
     Profiles.PowerProfilesControl { id: nativeEnergyProfiles }
     readonly property string energyProfile: energyProfiles.isPowerProfileDaemonInstalled ? energyProfiles.activeProfile : ""
-    readonly property var surfaces: section === "" ? [surface(wifi),surface(bluetooth),surface(sharing),surface(overview),surface(mirroring),surface(darkMode),surface(screenshot),surface(battery),surface(media),surface(focus),surface(notifications),surface(settings),surface(display),surface(audio),surface(edit)] : [surface(detail)]
+    readonly property var surfaces: section === "" ? [surface(wifi),surface(bluetooth),surface(sharing),surface(overview),surface(mirroring),surface(darkMode),surface(screenshot),surface(battery),surface(media),surface(focus),surface(keyboard),surface(notifications),surface(settings),surface(display),surface(audio),surface(edit)] : [surface(detail)]
     property var backdrop: null
     property real rimProgress: 1
     property real tileScale: 1
@@ -245,6 +247,19 @@ Item {
             }
         }
         PopupTile {
+            id: keyboard
+            visible: view.showControl("showKeyboard") && aura.available
+            Layout.fillWidth: false; Layout.preferredWidth: 63; Layout.minimumWidth: 0; Layout.preferredHeight: 63; padding: 0
+            contentItem: ControlAction {
+                text: i18n("Keyboard"); compact: true; symbolSize: 26
+                symbol: "keyboard-backlight"
+                // The glyph carries the active Aura colour, as the keyboard does.
+                symbolTint: aura.colour.length === 6 ? "#" + aura.colour : "transparent"
+                serviceOff: aura.brightness === "off"
+                onClicked: view.section = "KeyboardDetails.qml"
+            }
+        }
+        PopupTile {
             id: display
             visible: view.showControl("showDisplay")
             Layout.columnSpan: 4; Layout.fillWidth: true; Layout.preferredHeight: 63; cornerRadius: 24; padding: 0
@@ -310,7 +325,10 @@ Item {
                     ControlLabel { id: backLabel; text: back.text }
                 }
             }
-            Loader { Layout.fillWidth: true; active: view.section !== ""; source: view.section; onLoaded: if (view.section === "EditControls.qml") item.preferences = view.preferences }
+            Loader { Layout.fillWidth: true; active: view.section !== ""; source: view.section; onLoaded: {
+                if (view.section === "EditControls.qml") item.preferences = view.preferences;
+                else if (view.section === "KeyboardDetails.qml") item.aura = aura;
+            } }
         }
     }
 }
