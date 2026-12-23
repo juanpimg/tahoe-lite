@@ -126,6 +126,25 @@ def test_style_plugin_requests_native_blur_for_translucent_quick_windows():
     assert "KWindowEffects::enableBlurBehind(window, true)" in source
 
 
+def test_style_plugin_leaves_plasma_surfaces_to_their_own_blur_region():
+    source = (REPO / "src" / "offline" / "menu-style" / "menu_style.cpp").read_text()
+    # PlasmaQuick paints and masks its own surfaces (dialogs, applet popups and
+    # the on-screen display), and registers a rounded blur region for them.
+    # Blurring the bare window rectangle exposed square corners around the
+    # rounded OSD pill, so a window that already reports a mask keeps it.
+    assert "bool isPlasmaManagedWindow(const QWindow *window)" in source
+    assert 'qstrncmp(meta->className(), "PlasmaQuick::", 13)' in source
+    request = source.split("    void request(QWindow *window)", 1)[1].split("    void start()", 1)[0]
+    assert "const QRegion masked = window->mask();" in request
+    assert "KWindowEffects::enableBlurBehind(window, true, masked);" in request
+    assert "if (isPlasmaManagedWindow(window))" in request
+    # The masked branch must come first and return, so the rectangle-wide
+    # request never runs for a self-clipped surface.
+    assert request.index("window->mask()") < request.index("isPlasmaManagedWindow(window)")
+    masked_branch = request.split("if (!masked.isEmpty())", 1)[1]
+    assert masked_branch.index("return;") < masked_branch.index("if (isPlasmaManagedWindow(window))")
+
+
 def test_keyboard_tile_is_monochrome_and_uses_a_slider():
     ui = PLASMOIDS / "org.kde.mac-tahoe-liquid-kde.controlcenter" / "contents" / "ui"
     view = (ui / "ControlView.qml").read_text()

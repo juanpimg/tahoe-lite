@@ -205,6 +205,19 @@ bool isQuickWindow(const QWindow *window)
     return false;
 }
 
+// PlasmaQuick paints and masks its own surfaces (dialogs, applet popups and the
+// on-screen display) and registers a rounded blur region for that frame. A
+// window-wide request here would replace it with the bare rectangle and expose
+// square corners around the rounded pill.
+bool isPlasmaManagedWindow(const QWindow *window)
+{
+    for (const QMetaObject *meta = window->metaObject(); meta; meta = meta->superClass()) {
+        if (qstrncmp(meta->className(), "PlasmaQuick::", 13) == 0)
+            return true;
+    }
+    return false;
+}
+
 // Qt Quick windows painted from the application palette (Polkit's Kirigami
 // authentication dialog, hybrid QtWidgets+QML apps) inherit Kvantum's
 // translucent window color but never call KWindowEffects themselves. KWin
@@ -221,6 +234,18 @@ public:
             return;
         if (!window->isVisible()
             || QGuiApplication::palette().color(QPalette::Window).alpha() >= 255)
+            return;
+        // A client that already clipped itself to a rounded contour (Plasma's
+        // dialogs, applet popups and the on-screen display do) keeps that
+        // contour. Blurring the bare rectangle instead painted square corners
+        // around the rounded pill.
+        const QRegion masked = window->mask();
+        if (!masked.isEmpty()) {
+            KWindowEffects::enableBlurBehind(window, true, masked);
+            return;
+        }
+        // PlasmaQuick registers its own rounded region for these windows.
+        if (isPlasmaManagedWindow(window))
             return;
         KWindowEffects::enableBlurBehind(window, true);
     }
