@@ -102,6 +102,10 @@ const right = { geometry: { x: 2649, y: 0, width: 1920, height: 1080 } };
 const dock = { dock: true, visible: false, y: 1420, screen: left, windowHiddenChanged: signal() };
 const effects = { stackingOrder: [dock, { screen: right }], cursorPos: { x: 3600, y: 1079 },
     windowAdded: signal(), windowClosed: signal(), desktopChanged: signal(), mouseChanged: signal() };
+const windows = effects.stackingOrder;
+let reads = 0;
+Object.defineProperty(effects, "stackingOrder", { get() { ++reads; return windows; } });
+effects.screenRemoved = signal();
 const effect = { readConfig: () => false, animationEnded: signal() };
 const Effect = { Opacity: 1 };
 const active = new Set();
@@ -115,9 +119,73 @@ dock.visible = true;
 dock.windowHiddenChanged.emit();
 effects.mouseChanged.emit(effects.cursorPos);
 assert.equal(active.size, 1);
+// Leaving the edge cancels a pending departure. Further motion inside
+// this output should not query the KWin window list at pointer rate.
+reads = 0;
+for (let i = 0; i < 1000; ++i) effects.mouseChanged.emit({x: 3600, y: i});
+assert.equal(active.size, 0);
+assert.equal(reads, 0);
+right.geometry.height = 1000;
+effects.mouseChanged.emit({x: 3600, y: 999});
+assert.equal(active.size, 1);
+windows.pop();
+effects.screenRemoved.emit(right);
+effects.mouseChanged.emit({x: 3600, y: 999});
+assert.equal(active.size, 0);
+windows.push({screen: right});
+right.geometry.height = 1080;
+effects.mouseChanged.emit(effects.cursorPos);
+assert.equal(active.size, 1);
 dock.visible = false;
 dock.windowHiddenChanged.emit();
 assert.equal(active.size, 0);
+"""
+    subprocess.run(["node", "-e", harness + script.read_text() + checks], check=True)
+
+
+def test_docks_on_every_screen_do_not_slide_when_they_resize():
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    import pytest
+    if not shutil.which("node"):
+        pytest.skip("node is unavailable")
+    script = Path(__file__).resolve().parents[1] / "src/offline/kwin-effects/dock-flush/contents/code/main.js"
+    harness = """
+const assert = require('node:assert/strict');
+function signal() {
+    const listeners = [];
+    return { connect: f => listeners.push(f), emit: (...args) => listeners.forEach(f => f(...args)) };
+}
+const left = { geometry: { x: 0, y: 0, width: 1920, height: 1080 } };
+const right = { geometry: { x: 1920, y: 0, width: 1920, height: 1080 } };
+function dockOn(screen) {
+    return { dock: true, visible: true, y: 954, screen: screen, setData() {},
+             windowFrameGeometryChanged: signal(), windowHiddenChanged: signal() };
+}
+const a = dockOn(left);
+const b = dockOn(right);
+const effects = { stackingOrder: [a, b], cursorPos: { x: 900, y: 500 },
+    windowAdded: signal(), windowClosed: signal(), desktopChanged: signal(), mouseChanged: signal() };
+const effect = { readConfig: () => false, animationEnded: signal() };
+const Effect = { Opacity: 1, Translation: 2 };
+const QEasingCurve = { OutCubic: 0, InCubic: 1 };
+const slides = [];
+function animate(options) { if (options.animations[0].type === Effect.Translation) slides.push(options.window); return options; }
+function set(options) { return animate(options); }
+function cancel() {}
+"""
+    checks = """
+// A new task widens a Dock on its own screen. With a Dock on every screen,
+// alternating resizes must not read as the Dock changing screens.
+for (let i = 0; i < 3; ++i) { a.windowFrameGeometryChanged.emit(); b.windowFrameGeometryChanged.emit(); }
+assert.deepEqual(slides, []);
+// The single movable Dock still slides in when Plasma moves it.
+effects.stackingOrder.pop();
+a.screen = right;
+a.windowFrameGeometryChanged.emit();
+assert.deepEqual(slides, [a]);
 """
     subprocess.run(["node", "-e", harness + script.read_text() + checks], check=True)
 

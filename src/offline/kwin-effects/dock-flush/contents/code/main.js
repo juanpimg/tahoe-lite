@@ -123,22 +123,36 @@ function slideIn(d) {
     refresh();
 }
 
-// Scripted effects get no list of screens: collect them from the windows,
-// since every screen has its menu bar.
-function knownScreens() {
-    const seen = new Map();
-    for (const w of effects.stackingOrder) if (w.screen) seen.set(keyOf(w.screen), w.screen);
-    return Array.from(seen.values());
+// Most pointer events stay on one output and away from its bottom edge.
+// Keep the output object, so resizes and position changes are seen live.
+let pointerOutput = null;
+
+function containsPointer(output, pos) {
+    const s = output && output.geometry;
+    return s && pos.x >= s.x && pos.x < s.x + s.width && pos.y >= s.y && pos.y < s.y + s.height;
 }
 
-function edgeScreen(pos, d) {
-    for (const output of knownScreens()) {
-        const s = output.geometry;
-        if (pos.x < s.x || pos.x >= s.x + s.width || pos.y < s.y || pos.y >= s.y + s.height) continue;
-        if (pos.y < s.y + s.height - EDGE) return null;
-        return keyOf(output) === keyOf(d.screen) ? null : keyOf(output);
+function edgeOutput(pos) {
+    if (!containsPointer(pointerOutput, pos)) {
+        pointerOutput = null;
+        // Scripted effects expose the outputs through windows. Each output
+        // has a menu bar, so stop at the first one containing the pointer.
+        for (const w of effects.stackingOrder) {
+            if (containsPointer(w.screen, pos)) {
+                pointerOutput = w.screen;
+                break;
+            }
+        }
     }
-    return null;
+    if (!pointerOutput) return null;
+    const s = pointerOutput.geometry;
+    return pos.y >= s.y + s.height - EDGE ? pointerOutput : null;
+}
+
+function edgeScreen(output, d) {
+    if (!output) return null;
+    const key = keyOf(output);
+    return key === keyOf(d.screen) ? null : key;
 }
 
 function stopWait() {
@@ -146,11 +160,12 @@ function stopWait() {
 }
 
 function pointerMoved(pos) {
-    const d = theDock();
+    const output = edgeOutput(pos);
+    const d = output && theDock();
     // Even an opacity animation from 1 to 1 makes KWin paint a hidden
     // window. Only time a departure while there is a visible Dock to slide.
     // The KWin script times the actual panel move independently.
-    const key = d && d.visible ? edgeScreen(pos, d) : null;
+    const key = d && d.visible ? edgeScreen(output, d) : null;
     if (leaving && key !== pending) {
         cancel(leaving.id);
         leaving = null;
@@ -173,14 +188,18 @@ effect.animationEnded.connect(function (w) {
     if (waitId === null || Date.now() - waitStart < DWELL_MS - 50) return;
     waitId = null;
     const d = theDock();
-    if (d && pending && edgeScreen(effects.cursorPos, d) === pending) slideOut(d);
+    if (d && pending && edgeScreen(edgeOutput(effects.cursorPos), d) === pending) slideOut(d);
 });
 
+// Each Dock window remembers its own screen. With a Dock on every screen, a
+// resize (a new task) must not read as a move to another Dock's screen.
 function geometryChanged(w) {
     if (isDock(w)) {
         const key = keyOf(w.screen);
-        if (dockScreen !== null && key !== dockScreen) { dockScreen = key; slideIn(w); return; }
-        dockScreen = key;
+        const prev = w.mttkdeDockScreen;
+        w.mttkdeDockScreen = key;
+        if (theDock() === w) dockScreen = key;
+        if (prev !== undefined && key !== prev) { slideIn(w); return; }
     }
     refresh();
 }
@@ -203,8 +222,10 @@ effects.windowAdded.connect(function (w) {
     watch(w);
     if (isDock(w)) {
         const key = keyOf(w.screen);
-        const moved = dockScreen !== null && key !== dockScreen;
-        dockScreen = key;
+        w.mttkdeDockScreen = key;
+        // Only the single movable Dock travels; a Dock per screen never moves.
+        const moved = theDock() === w && dockScreen !== null && key !== dockScreen;
+        if (theDock() === w) dockScreen = key;
         if (moved) { slideIn(w); return; }
     }
     refresh();
@@ -214,8 +235,11 @@ effects.windowClosed.connect(function (w) {
     if (leaving && leaving.dock === w) leaving = null;
     refresh();
 });
+if (effects.screenRemoved) effects.screenRemoved.connect(function () { pointerOutput = null; });
+if (effects.screenAdded) effects.screenAdded.connect(function () { pointerOutput = null; });
 effects.desktopChanged.connect(refresh);
 effects.mouseChanged.connect(function (pos) { pointerMoved(pos); });
 effects.stackingOrder.forEach(watch);
 { const d = theDock(); if (d) dockScreen = keyOf(d.screen); }
+effects.stackingOrder.filter(isDock).forEach(function (d) { d.mttkdeDockScreen = keyOf(d.screen); });
 refresh();

@@ -10,5 +10,7 @@ Documentos principales:
 - **[AUDITORIA-OPTIMIZACION-2026-12-22.md](AUDITORIA-OPTIMIZACION-2026-12-22.md)** — auditoría de optimización y plan de mejoras.
 - **[FASE-2-Y-4-2026-12-22.md](FASE-2-Y-4-2026-12-22.md)** — perfil de pruebas lite, medición de cachegen y activos pendientes de revisión visual.
 - **[BLUR-KWIN-6.8-2026-12-22.md](BLUR-KWIN-6.8-2026-12-22.md)** — diagnóstico del blur ausente en KWin 6.8 y arreglo del plugin de estilo.
+- **[PORT-UPSTREAM-2026-12-23.md](PORT-UPSTREAM-2026-12-23.md)** — port selectivo de upstream v0.113.3–v0.116.2 a lite.
+- **[OOM-OPENCODE-2026-12-23.md](OOM-OPENCODE-2026-12-23.md)** — causa de los cierres de OpenCode por RAM y protección OOM aplicada.
 
 Regla de trabajo: las pruebas de iteración se hacen en Xvfb o en una VM desechable; el escritorio real solo se toca para una comprobación final.
