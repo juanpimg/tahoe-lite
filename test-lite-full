@@ -10,4 +10,9 @@ if [ ${#args[@]} -eq 0 ]; then
     args=(-q)
 fi
 
-exec env LC_ALL=C LANG=C MTTKDE_TEST_PROFILE=lite python3 -m pytest tests "${args[@]}"
+tmp="$PWD/build/t"
+rm -rf "$tmp"
+mkdir -p "$tmp"
+trap 'rm -rf "$tmp"' EXIT
+
+env LC_ALL=C LANG=C TMPDIR="$tmp" MTTKDE_TEST_PROFILE=lite python3 -m pytest --basetemp="$tmp" tests "${args[@]}"

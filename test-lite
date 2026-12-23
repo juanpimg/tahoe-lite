@@ -10,7 +10,13 @@ if [ ${#args[@]} -eq 0 ]; then
     args=(-q)
 fi
 
-exec env LC_ALL=C LANG=C python3 -m pytest \
+# Temp files on disk (not /tmp tmpfs), with a short path for D-Bus sockets.
+tmp="$PWD/build/t"
+rm -rf "$tmp"
+mkdir -p "$tmp"
+trap 'rm -rf "$tmp"' EXIT
+
+env LC_ALL=C LANG=C TMPDIR="$tmp" python3 -m pytest --basetemp="$tmp" \
     tests/test_lite_stability_contracts.py \
     tests/test_layout_step.py \
     tests/test_launcher_presets.py \

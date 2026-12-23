@@ -23,6 +23,13 @@ antes de cada commit.
 ./test-lite-full
 ```
 
+Usa `build/t` como `TMPDIR`/`--basetemp` en disco (no `/tmp`, que es tmpfs) y
+lo borra al terminar. Para una pasada pesada manual, aislar en un scope:
+
+```bash
+systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=2G ./test-lite-full
+```
+
 Ejecuta `pytest tests` con `MTTKDE_TEST_PROFILE=lite`, que omite las suites
 de features desactivadas y de la edición Golden Gate según
 `tests/lite_profile.py`. Las suites visuales de cristal y menú

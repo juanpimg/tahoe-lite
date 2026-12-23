@@ -1110,7 +1110,10 @@ def test_control_center_native_x11_render(repo, tmp_path, launcher_popup_module)
     """The original QML layout and native input mask agree on an isolated display."""
     if not shutil.which('Xvfb'):
         pytest.skip('Xvfb required for native Control Center rendering')
-    runtime = tmp_path / 'runtime'; runtime.mkdir(mode=0o700)
+    import tempfile
+    # D-Bus socket paths are limited to 108 bytes; keep this tiny dir short
+    # when the checkout or pytest basetemp is deep.
+    runtime = Path(tempfile.mkdtemp(prefix='mttkde-cc-', dir='/tmp'))
     bus_config = runtime / 'bus.conf'
     bus_config.write_text('<busconfig><type>session</type><listen>unix:tmpdir=' + str(runtime)
                          + '</listen><auth>EXTERNAL</auth><policy context="default">'
@@ -1141,3 +1144,4 @@ def test_control_center_native_x11_render(repo, tmp_path, launcher_popup_module)
         assert 'CONTROL_CENTER_X11_RENDER_OK' in result.stdout
     finally:
         os.close(read_fd);server.terminate();server.wait(timeout=5)
+        shutil.rmtree(runtime, ignore_errors=True)
