@@ -44,7 +44,9 @@ Agravantes temporales:
      no puede bajar de 0, el score efectivo pasa de 200 a 100.
 
 3. `test-lite` y `test-lite-full` usan `build/t` como `TMPDIR` y
-   `--basetemp` (disco, no tmpfs) y lo borran al terminar. Las pruebas
+   `--basetemp` (disco, no tmpfs), matan al terminar cualquier proceso de
+   prueba que conserve `HOME`/`XDG_*`/`cwd` dentro de `build/t`
+   (`tests/cleanup_test_env.py`) y borran el directorio. Las pruebas
    pesadas manuales deben lanzarse así:
 
    ```bash

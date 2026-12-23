@@ -13,6 +13,10 @@ fi
 tmp="$PWD/build/t"
 rm -rf "$tmp"
 mkdir -p "$tmp"
-trap 'rm -rf "$tmp" 2>/dev/null || true' EXIT
+cleanup() {
+    python3 tests/cleanup_test_env.py "$tmp" 2>/dev/null || true
+    rm -rf "$tmp" 2>/dev/null || true
+}
+trap cleanup EXIT
 
 env LC_ALL=C LANG=C TMPDIR="$tmp" MTTKDE_TEST_PROFILE=lite python3 -m pytest --basetemp="$tmp" tests "${args[@]}"
