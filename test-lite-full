@@ -13,6 +13,6 @@ fi
 tmp="$PWD/build/t"
 rm -rf "$tmp"
 mkdir -p "$tmp"
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf "$tmp" 2>/dev/null || true' EXIT
 
 env LC_ALL=C LANG=C TMPDIR="$tmp" MTTKDE_TEST_PROFILE=lite python3 -m pytest --basetemp="$tmp" tests "${args[@]}"

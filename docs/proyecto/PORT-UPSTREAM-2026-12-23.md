@@ -53,4 +53,7 @@ aplican a componentes activos en lite.
 - Módulos portados (dock, ink, taskmanager QML, builds/caché, preflight):
   **158 pasan, 12 omiten** en un scope aislado de 4 GB.
 - `./test-lite`: **265 pasan, 38 omiten** (~80 s).
-- `./test-lite-full`: pendiente de la pasada final en scope aislado.
+- `./test-lite-full` (scope aislado `MemoryMax=6G`): **2581 pasan, 776 omiten,
+  0 fallan** (~449 s). El `trap` de limpieza de `build/t` devolvió código 1 por
+  una carrera al borrar un directorio vacío de un test; los tests pasaron todos
+  y el trap ahora tolera ese caso (`|| true`).
