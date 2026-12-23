@@ -56,6 +56,28 @@ Agravantes temporales:
    El scope es un cgroup separado del de OpenCode; si el test se pasa de
    memoria, no arrastra al servidor.
 
+## Kernel OOM y `OOMPolicy=continue` (23 dic 2026, 07:19)
+
+Con las protecciones de oomd activas volvió a cerrarse, pero esta vez por el
+**OOM killer del kernel**: el log mostró `oom_kill_process ... task=cohort.bin,
+total-vm:33.8G, anon-rss:11.7G, oom_score_adj:200` dentro del cgroup de
+OpenCode, y systemd marcó la unidad como `oom-kill` y la detuvo porque el
+valor por defecto es `OOMPolicy=stop`.
+
+Añadido al drop-in de OpenCode:
+
+```ini
+OOMPolicy=continue
+```
+
+Así, si el kernel mata un hijo pesado (p. ej. un `cohort.bin` de un terminal de
+OpenCode), la unidad de OpenCode sigue viva y solo muere el proceso que causó
+la falta de memoria.
+
+Nota: `OOMScoreAdjust=-500` sobre una unidad de usuario se clampa: el score
+efectivo es 100 (frente a 200 por defecto); el gestor de usuario no puede
+bajarlo a negativo.
+
 ## Verificación
 
 - `systemctl --user show app.slice -p ManagedOOMSwap -p ManagedOOMMemoryPressure`:
