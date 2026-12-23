@@ -10,14 +10,15 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC
 import "ControlStyle.js" as Style
 import org.kde.kirigami as Kirigami
-// macOS Tahoe style module for the ASUS keyboard backlight: colour swatches
-// and the four brightness steps, each applied through asusd.
+// macOS Tahoe style module for the ASUS keyboard backlight: the colour row
+// plus a brightness slider with the firmware's four discrete steps.
 ColumnLayout {
     id: view
     property KeyboardAura aura
-    spacing: 10
+    spacing: 5
     Layout.preferredWidth: 280
     readonly property bool lightMode: Kirigami.Theme.textColor.r * 0.2126 + Kirigami.Theme.textColor.g * 0.7152 + Kirigami.Theme.textColor.b * 0.0722 < 0.5
+    readonly property int step: aura ? Math.max(0, aura.level) : 0
     function sameColour(hex) {
         if (!hex || !aura || !aura.colour) return false;
         return hex.toLowerCase() === aura.colour.toLowerCase();
@@ -72,44 +73,42 @@ ColumnLayout {
     }
     ControlLabel {
         Layout.leftMargin: 6
-        Layout.topMargin: 2
+        Layout.topMargin: 4
         text: i18n("Brightness")
+        font.pixelSize: Style.tileTitle
         font.weight: Font.DemiBold
     }
     RowLayout {
+        Layout.fillWidth: true
         Layout.leftMargin: 6
         Layout.rightMargin: 6
-        spacing: 5
-        Repeater {
-            model: view.aura ? view.aura.levels : []
-            delegate: QQC.AbstractButton {
-                id: level
-                required property string modelData
-                readonly property bool current: !!view.aura && view.aura.brightness === modelData
-                readonly property string caption: modelData === "off" ? i18n("Off")
-                    : modelData === "low" ? i18n("Low")
-                    : modelData === "med" ? i18n("Medium") : i18n("High")
-                implicitWidth: Math.max(52, levelLabel.implicitWidth + 20)
-                implicitHeight: 26
-                padding: 0
-                hoverEnabled: true
-                Accessible.name: caption
-                background: Rectangle {
-                    radius: 8
-                    color: level.hovered || level.visualFocus ? (view.lightMode ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.16))
-                         : (view.lightMode ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(1, 1, 1, 0.08))
-                    border.width: level.current ? 1.5 : 0
-                    border.color: view.lightMode ? "#1d1d1f" : "white"
-                }
-                contentItem: ControlLabel {
-                    id: levelLabel
-                    text: level.caption
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    font.pixelSize: Style.caption
-                }
-                onClicked: if (view.aura) view.aura.applyBrightness(level.modelData)
-            }
+        spacing: 7
+        Kirigami.Icon {
+            source: Style.symbol("mac-brightness-low")
+            roundToIconSize: false
+            isMask: true
+            color: Style.foreground(this, Window.window, Kirigami.Theme.textColor)
+            implicitWidth: 15; implicitHeight: 15
+        }
+        // The firmware exposes four steps (Off, Low, Medium, High).
+        GlassSlider {
+            compact: true
+            Layout.fillWidth: true
+            objectName: "keyboardBrightnessSlider"
+            Accessible.name: i18n("Keyboard brightness")
+            from: 0; to: 3
+            stepSize: 1
+            snapMode: QQC.Slider.SnapAlways
+            value: view.step
+            enabled: !!view.aura && view.aura.available
+            onMoved: if (view.aura) view.aura.applyLevel(value)
+        }
+        Kirigami.Icon {
+            source: Style.symbol("display-brightness")
+            roundToIconSize: false
+            isMask: true
+            color: Style.foreground(this, Window.window, Kirigami.Theme.textColor)
+            implicitWidth: 18; implicitHeight: 18
         }
     }
     ControlLabel {

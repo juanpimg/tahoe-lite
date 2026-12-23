@@ -10,12 +10,15 @@ import org.kde.plasma.plasma5support as P5Support
 
 // ASUS Aura keyboard backlight through asusd. No daemon of our own: asusctl
 // runs as the desktop user and asusd keeps the chosen effect in its config.
+// TUF keyboards expose four brightness steps (0 = off), so the panel shows
+// the same four positions as a discrete slider.
 QtObject {
     id: aura
     // asusctl is installed by the ASUS control package, not by this theme.
     property bool available: false
     property string colour: ""
-    property string brightness: ""
+    // 0..3, matching the firmware's SupportedBrightness values.
+    property int level: -1
     readonly property var colours: [
         {name: i18n("Blue"), hex: "0000ff", tint: "#008aff"},
         {name: i18n("Purple"), hex: "8000ff", tint: "#9b4dff"},
@@ -26,7 +29,10 @@ QtObject {
         {name: i18n("Green"), hex: "00ff44", tint: "#34c759"},
         {name: i18n("White"), hex: "ffffff", tint: "#ffffff"}
     ]
-    readonly property var levels: ["off", "low", "med", "high"]
+    readonly property var levelNames: ["off", "low", "med", "high"]
+    function levelName(value) {
+        return levelNames[Math.max(0, Math.min(levelNames.length - 1, Math.round(value)))];
+    }
     readonly property string stateCommand:
         "sh -c 'command -v asusctl >/dev/null 2>&1 || { echo unavailable; exit 0; }; "
         + "echo available; "
@@ -36,10 +42,11 @@ QtObject {
         exec.connectSource("asusctl aura effect static -c " + hex);
         colour = hex.toLowerCase();
     }
-    function applyBrightness(level) {
-        if (!available || levels.indexOf(level) < 0) return;
-        exec.connectSource("asusctl leds set " + level);
-        brightness = level;
+    function applyLevel(value) {
+        const step = Math.max(0, Math.min(3, Math.round(value)));
+        if (!available) return;
+        exec.connectSource("asusctl leds set " + levelName(step));
+        level = step;
     }
     function refresh() {
         exec.connectSource(stateCommand);
@@ -63,7 +70,7 @@ QtObject {
                     .map(channel => Number(channel).toString(16).padStart(2, "0")).join("");
             }
             const brightness = /brightness:(\w+)/.exec(flat);
-            if (brightness) aura.brightness = brightness[1].toLowerCase();
+            if (brightness) aura.level = Math.max(0, aura.levelNames.indexOf(brightness[1].toLowerCase()));
         }
     }
     Component.onCompleted: refresh()

@@ -253,9 +253,9 @@ Item {
             contentItem: ControlAction {
                 text: i18n("Keyboard"); compact: true; symbolSize: 26
                 symbol: "keyboard-backlight"
-                // The glyph carries the active Aura colour, as the keyboard does.
-                symbolTint: aura.colour.length === 6 ? "#" + aura.colour : "transparent"
-                serviceOff: aura.brightness === "off"
+                // Keeps the theme's monochrome ink, like the other control
+                // icons; only a switched-off backlight dims it.
+                serviceOff: aura.level === 0
                 onClicked: view.section = "KeyboardDetails.qml"
             }
         }
