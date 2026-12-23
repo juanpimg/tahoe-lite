@@ -19,12 +19,9 @@
         var themed = widgets.some(function (w) { return w.type === 'org.kde.mac-tahoe-liquid-kde.controlcenter'; });
         var notifications = widgets.find(function (w) { return w.type === 'org.kde.mac-tahoe-liquid-kde.notifications'; });
         var wifi = widgets.find(function (w) { return w.type === 'org.kde.mac-tahoe-liquid-kde.wifi'; });
-        var glassId = 'org.kde.mac-tahoe-liquid-kde.acrylicglass';
-        if (themed && wifi && !widgets.some(function (w) { return w.type === glassId; })) {
-            var index = (notifications || wifi).index;
-            var glass = bars[i].addWidget(glassId);
-            if (glass) glass.index = index;
-        }
+        // Lite removes the retired Acrylic Glass applet from existing bars.
+        var glass = widgets.find(function (w) { return w.type === 'org.kde.mac-tahoe-liquid-kde.acrylicglass'; });
+        if (themed && glass) glass.remove();
         if (themed && wifi) {
             var controls = widgets.find(function (w) { return w.type === 'org.kde.mac-tahoe-liquid-kde.controlcenter'; });
             controls.currentConfigGroup = ['General'];
@@ -33,7 +30,7 @@
                 var radio = widgets.find(function (w) { return w.type === prefix + 'bluetooth'; });
                 if (!radio) radio = bars[i].addWidget(prefix + 'bluetooth');
                 if (!radio) throw Error('Could not add the Bluetooth panel widget');
-                var order = ['acrylicglass', 'notifications', 'bluetooth', 'wifi', 'battery', 'controlcenter'];
+                var order = ['notifications', 'bluetooth', 'wifi', 'battery', 'controlcenter'];
                 var group = order.map(function (suffix) {
                     if (suffix === 'bluetooth') return radio;
                     return bars[i].widgets().find(function (w) { return w.type === prefix + suffix; });

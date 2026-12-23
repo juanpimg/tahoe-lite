@@ -273,6 +273,16 @@ def saved_appearance() -> str | None:
     return _named_mode(kde.get("General", {}).get("ColorScheme", ""))
 
 
+def liquid_glass_enabled() -> bool:
+    """Whether this edition ships the custom Liquid Glass effect."""
+    from paths import CONFIG_FILE
+    try:
+        data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and data.get("acrylic_glass") is True
+
+
 def selected() -> dict:
     raw = os.environ.get("MTTKDE_WIZARD_OPTIONS")
     return validate(json.loads(raw)) if raw else {}

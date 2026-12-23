@@ -35,7 +35,7 @@ from glass_sample import GlassSample
 from control_settings import CONTROLS, MERGED, PAGES as CONTROL_PAGES, add_page_controls, prepare_control_views
 from theme_switch import FIXED_ICON_STYLES, icon_appearance
 from boot_icons import LABELS as BOOT_ICONS, selected_icon
-from installer_choices import COLORS, GLASS_PRESETS, defaults, validate
+from installer_choices import COLORS, GLASS_PRESETS, defaults, liquid_glass_enabled, validate
 from localization import effective_language
 from window_controls import button_svg
 from personalization_settings import GROUPS, ICONS, LIVE_KEYS, WALLPAPER
@@ -2086,6 +2086,8 @@ class InstallerWindow(OpaqueSurface):
         self.set_settings_request(section, widget)
         if self.settings_mode:
             section = settings_section(section or "general", widget)
+            if section in MATERIAL_PAGES and not liquid_glass_enabled():
+                section = "theme"
         self.page = section if self.settings_mode else "uninstall" if uninstall else "welcome"
         self.requested_install_panel = None
         self.panel_frames = {}
@@ -2486,7 +2488,8 @@ class InstallerWindow(OpaqueSurface):
         self.requested_widget = widget
         self.requested_weather_panel = self.settings_mode and section == "weather_panel"
         self.requested_desktop_widget = self.settings_mode and section == "desktop_widget"
-        self.requested_glass_editor = self.settings_mode and section == "acrylic_glass"
+        self.requested_glass_editor = (
+            self.settings_mode and liquid_glass_enabled() and section == "acrylic_glass")
         if section in ("microphone", "volume"):
             self.audio_tab = int(section == "microphone")
 
@@ -2498,6 +2501,8 @@ class InstallerWindow(OpaqueSurface):
             page = settings_section(section, widget)
         if page not in SETTINGS_PAGES and page not in MATERIAL_PAGES:
             return
+        if page in MATERIAL_PAGES and not liquid_glass_enabled():
+            page = "theme"
         same_page = page == self.page
         reveal = deep_link and (widget is not None or section in (
             "acrylic_glass", "weather_panel", "desktop_widget", "volume", "microphone"))
@@ -4708,9 +4713,10 @@ class InstallerWindow(OpaqueSurface):
             button.setChecked(mode == (self.queued_appearance or self.pending_appearance or self.choices["appearance"]))
             button.clicked.connect(lambda _, choice=mode: self.select("appearance", choice))
         if self.settings_mode:
-            from material_controls import material_controls
-            self.panel_frames["glass_style"] = material_controls(self, inline=True)
-            self.panel_frames["glass_style"].setEnabled(self.appearance_process is None)
+            if liquid_glass_enabled():
+                from material_controls import material_controls
+                self.panel_frames["glass_style"] = material_controls(self, inline=True)
+                self.panel_frames["glass_style"].setEnabled(self.appearance_process is None)
             if self.appearance_error:
                 self.body.addWidget(self.label(self.appearance_error))
             return

@@ -266,6 +266,9 @@ def install() -> None:
         # presence check so an existing copy isn't clobbered.
         if widget.name == "luisbocanegra.panel.colorizer":
             continue
+        # Tahoe Lite has no custom Liquid Glass effect or its control applet.
+        if widget.name == "org.kde.mac-tahoe-liquid-kde.acrylicglass":
+            continue
         if not (widget / "metadata.json").is_file():
             fail(tr('{value1} (no metadata.json — skipping)', value1=widget.name))
             continue

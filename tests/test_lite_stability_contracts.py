@@ -124,3 +124,62 @@ def test_style_plugin_requests_native_blur_for_translucent_quick_windows():
     assert "palette().color(QPalette::Window).alpha() < 255" in source
     assert 'qstrcmp(meta->className(), "QQuickWindow")' in source
     assert "KWindowEffects::enableBlurBehind(window, true)" in source
+
+
+def test_lite_layout_and_plasmoids_omit_acrylic_glass_applet():
+    layout = (REPO / "src" / "offline" / "layouts" / "mac-tahoe.js").read_text()
+    assert "org.kde.mac-tahoe-liquid-kde.acrylicglass" not in layout
+    for name in ("MacTahoeLiquidKde-Light", "MacTahoeLiquidKde-Dark"):
+        script = (REPO / "src" / "offline" / "look-and-feel" / name / "contents" / "layouts" /
+                  "org.kde.plasma.desktop-layout.js").read_text()
+        assert "org.kde.mac-tahoe-liquid-kde.acrylicglass" not in script, name
+    migration = (REPO / "src" / "offline" / "layouts" / "migrate-status-controls.js").read_text()
+    assert "bars[i].addWidget(glassId)" not in migration
+    assert "addWidget('org.kde.mac-tahoe-liquid-kde.acrylicglass')" not in migration
+    plasmoids = (REPO / "src" / "scripts" / "steps" / "plasmoids.py").read_text()
+    assert 'widget.name == "org.kde.mac-tahoe-liquid-kde.acrylicglass":' in plasmoids
+
+
+def test_lite_settings_omits_liquid_glass_controls(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    from installer_choices import liquid_glass_enabled
+
+    assert liquid_glass_enabled() is False
+    home = tmp_path / "home"
+    config = home / ".config"
+    data = home / ".local/share"
+    state = home / ".local/state"
+    for directory in (config, data, state):
+        directory.mkdir(parents=True, exist_ok=True)
+    env = os.environ | {
+        "HOME": str(home),
+        "XDG_CONFIG_HOME": str(config),
+        "XDG_DATA_HOME": str(data),
+        "XDG_STATE_HOME": str(state),
+        "TMPDIR": str(tmp_path),
+        "PYTHONPATH": os.pathsep.join((
+            str(REPO / "src/installer"), str(REPO / "src/scripts"))),
+        "QT_QPA_PLATFORM": "offscreen",
+        "LC_ALL": "C",
+        "LANG": "C",
+    }
+    script = """
+from PyQt6.QtWidgets import QApplication, QPushButton, QSlider
+from installer_ui import _make_installer_bridge
+from wizard_window import InstallerWindow
+
+app = QApplication([])
+window = InstallerWindow(_make_installer_bridge(), mode="settings", section="acrylic_glass")
+window.show()
+app.processEvents()
+assert window.page == "theme", window.page
+assert "glass_style" not in window.panel_frames, window.panel_frames
+assert window.content.findChild(QPushButton, "materialAdvanced") is None
+assert window.content.findChild(QSlider, "materialBlend") is None
+window.navigate_settings("material-editor")
+assert window.page == "theme", window.page
+"""
+    subprocess.run([sys.executable, "-c", script], cwd=REPO, env=env, check=True, timeout=30)

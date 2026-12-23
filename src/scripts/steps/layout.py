@@ -552,7 +552,7 @@ def _missing_settings_entries() -> list[str]:
     choices = selected()
     components = []
     if choices.get("panel", True):
-        components.extend(("acrylicglass", "notifications", "bluetooth", "wifi", "battery"))
+        components.extend(("notifications", "bluetooth", "wifi", "battery"))
     if choices.get("dock", True):
         components.extend(("downloads", "dockseparator"))
     roots = [DATA_HOME, *map(Path, (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":"))]
