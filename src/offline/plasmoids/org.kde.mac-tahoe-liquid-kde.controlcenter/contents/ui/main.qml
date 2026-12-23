@@ -81,6 +81,10 @@ PlasmoidItem {
         id: popup
         property bool closing: false
         readonly property int openingDuration: Math.round(Kirigami.Units.longDuration * 1.1)
+        // Closing runs faster than opening, as in macOS: a dismissal should
+        // feel immediate. Kirigami's units already scale with the desktop's
+        // animation-speed setting, including "no animations".
+        readonly property int closingDuration: Math.round(Kirigami.Units.longDuration * 0.6)
         property real rimProgress: 0
         property real tileScale: 1
         hideOnWindowDeactivate: false
@@ -109,6 +113,8 @@ PlasmoidItem {
         }
         property ParallelAnimation openingAnimation: ParallelAnimation {
             id: opening
+            // One shared curve for the zoom and the rim reveal, so the popup
+            // reads as a single object rather than two effects.
             NumberAnimation {
                 target: popup; property: "tileScale"; to: 1
                 duration: popup.openingDuration
@@ -117,13 +123,13 @@ PlasmoidItem {
             NumberAnimation {
                 target: popup; property: "rimProgress"; to: 1
                 duration: popup.openingDuration
-                easing.type: Easing.InOutExpo
+                easing.type: Easing.OutCubic
             }
         }
         property NumberAnimation closeZoomAnimation: NumberAnimation {
             id: closeZoom
             target: popup; property: "tileScale"; to: 1.08
-            duration: Math.round(Kirigami.Units.longDuration * 0.75)
+            duration: popup.closingDuration
             easing.type: Easing.InCubic
             onFinished: popup.visible = false
         }

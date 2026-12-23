@@ -34,7 +34,10 @@ QQC.AbstractButton {
     background: Rectangle {
         radius: 8
         color: row.lightMode ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.12)
-        visible: row.down || row.hovered || row.activeFocus
+        // Keep the row mounted and fade its wash: a visible-only rectangle
+        // cannot animate in, and hiding it on mouse-out caused a hard cut.
+        opacity: row.down || row.hovered || row.activeFocus ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
     }
     contentItem: RowLayout {
         spacing: 8

@@ -65,7 +65,9 @@ Item {
         retries = 0
         grab = null
         monochrome = false
-        if (timer) timer.restart()
+        // An invalid icon would otherwise repeat the GPU grab and the
+        // getImageData readback every 100 ms for all five retries.
+        if (raw.valid && raw.width >= 1 && raw.height >= 1) timer.restart()
     }
     readonly property var sampleWindow: sample.Window.window
     onSampleWindowChanged: schedule()
@@ -80,6 +82,12 @@ Item {
                 if (sample.revision === revision) sample.grab = result
             }, Qt.size(Math.ceil(raw.width * 2), Math.ceil(raw.height * 2)))
         }
+    }
+    // Back-off between reads that found nothing usable yet.
+    Timer {
+        id: retryTimer
+        interval: 250
+        onTriggered: if (sample.retries < 5 && raw.valid) timer.restart()
     }
     Image {
         id: pixels
@@ -118,8 +126,11 @@ Item {
             }
             sample.grab = null
             if (!visible) {
-                if (++sample.retries < 5) timer.restart()
-                return
+                // Bounded retry: a later valid source schedules a new pass.
+                if (++sample.retries < 5) {
+                    retryTimer.start()
+                }
+                return;
             }
             const extent = Math.max((right-left+1) * raw.width / w, (bottom-top+1) * raw.height / h)
             sample.artworkScale = Math.min(1, 16 / extent)

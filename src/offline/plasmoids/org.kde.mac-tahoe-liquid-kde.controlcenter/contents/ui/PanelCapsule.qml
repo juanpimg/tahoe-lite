@@ -19,4 +19,8 @@ Rectangle {
     radius: Math.min(width, height) / 2
     color: lightText ? "white" : "#e3e7ee"
     opacity: pressed ? 0.25 : 0.18
+    Behavior on opacity {
+        enabled: visible
+        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+    }
 }

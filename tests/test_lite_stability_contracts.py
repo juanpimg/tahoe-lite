@@ -149,6 +149,29 @@ def test_control_action_tints_only_maskable_icons():
     assert "isMask: action.active || action.symbolTint.a > 0" in source
 
 
+def test_control_center_animations_share_one_curve_and_close_faster():
+    ui = PLASMOIDS / "org.kde.mac-tahoe-liquid-kde.controlcenter" / "contents" / "ui"
+    source = (ui / "main.qml").read_text()
+    # The zoom and the rim reveal are the same gesture, so they share a curve.
+    assert "closingDuration: Math.round(Kirigami.Units.longDuration * 0.6)" in source
+    opening = source.split("openingAnimation", 1)[1].split("closeZoomAnimation", 1)[0]
+    assert "InOutExpo" not in opening
+    assert opening.count("Easing.OutCubic") == 2
+    # Durations must come from Kirigami's units so the desktop's animation
+    # speed setting (including "no animations") is honoured.
+    assert "duration: popup.closingDuration" in source
+
+
+def test_tray_artwork_does_not_read_the_frame_back_while_invalid():
+    source = (PLASMOIDS / "org.kde.mac-tahoe-liquid-kde.controlcenter" / "contents" / "ui" /
+              "TrayArtwork.qml").read_text()
+    # grabToImage plus getImageData is a GPU readback; an icon that never
+    # becomes valid must not repeat it every 100 ms.
+    schedule = source.split("function schedule()", 1)[1].split("readonly property var sampleWindow", 1)[0]
+    assert "if (raw.valid && raw.width >= 1 && raw.height >= 1) timer.restart()" in schedule
+    assert "retryTimer.start()" in source
+
+
 def test_keyboard_symbol_comes_from_the_bundled_font():
     symbols = PLASMOIDS / "org.kde.mac-tahoe-liquid-kde.controlcenter" / "contents" / "ui" / "symbols"
     records = json.loads((symbols / "control-symbols.json").read_text())["symbols"]
