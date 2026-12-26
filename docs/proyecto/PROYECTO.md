@@ -41,7 +41,8 @@ Validación VM:
 - Base KDE neon sellada en `build/vm-cache/prepared/neon` (~14 GB).
 - `tests/vm/qualify_lite.sh` **PASS** en KDE neon (Plasma 6.8.4, Qt 6.12.0):
   instalación, probe lite, reinicio, desinstalación y probe final.
-- 2026-12-26: **PASS** con `rounded_corners` activo; `shapecorners` aparece en
+- 2026-12-26: `tests/vm/qualify_lite.sh build/vm-qualification/results-lite-2026-12-26`
+  **PASS** con `rounded_corners` activo; `shapecorners` aparece en
   `loadedEffects`; ventana normal capturada en KWin aislado con las cuatro
   esquinas redondeadas y maximizada cuadrada (revertido a petición).
 - Los probes omiten GTK y `liquidglass` cuando `features.json` los desactiva.
