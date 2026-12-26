@@ -56,6 +56,7 @@ def test_patch_applies_to_pinned_release_and_is_idempotent(tmp_path):
     assert 'dFdy(position0.y)' in (source / 'src/shaders/variables.glsl').read_text()
     effect = (source / 'src/Effect.cpp').read_text()
     assert effect.count('_mttkde_corner_shape_v1') == 3
+    assert 'if (isMaximized) {\n        return false;' in (source / 'src/Window.cpp').read_text()
     assert 'kwindow->isDesktop()' in (source / 'src/WindowManager.cpp').read_text()
     assert '!w->isDesktop() && !w->isDock()' in (source / 'src/Window.cpp').read_text()
     # A damaged later file must not partially patch an earlier one.

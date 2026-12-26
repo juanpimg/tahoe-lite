@@ -94,7 +94,7 @@ _REPLACEMENTS = {
 
 bool ShapeCorners::Window::hasRoundCorners() const"""),
         ("    if (isMaximized) {\n        return !Config::disableRoundMaximize();",
-         "    if (isMaximized) {\n        return true; // Maximized windows keep the theme contour."),
+         "    if (isMaximized) {\n        return false; // Maximized windows stay square on Tahoe Lite."),
         ("    connect(Config::self(),", """    const auto klass = kwindow->windowClass().section(QLatin1Char(' '), -1);
     nativeFinderEdge = kwindow->isNormalWindow() &&
         (klass.compare(QStringLiteral("nautilus"), Qt::CaseInsensitive) == 0 ||

@@ -31,8 +31,8 @@ Estable en lo esencial:
   reposo en vez de 6.
 - Basura de Git limpia: `.git` bajó de ~915 MB a ~518 MB.
 - **Esquinas de ventana**: efecto KWin Rounded Corners v0.11.0 (fijado por
-  hash) activo en lite; ventanas normales, diálogos y maximizadas con las
-  cuatro esquinas redondeadas (radio 22); pantalla completa cuadrada.
+  hash) activo en lite; ventanas normales y diálogos con las cuatro esquinas
+  redondeadas (radio 22); maximizadas y pantalla completa cuadradas.
 - **OSD y superficies Plasma**: el plugin de estilo respeta la máscara
   redondeada que PlasmaQuick registra; sin halo cuadrado en el OSD.
 
@@ -42,7 +42,8 @@ Validación VM:
 - `tests/vm/qualify_lite.sh` **PASS** en KDE neon (Plasma 6.8.4, Qt 6.12.0):
   instalación, probe lite, reinicio, desinstalación y probe final.
 - 2026-12-26: **PASS** con `rounded_corners` activo; `shapecorners` aparece en
-  `loadedEffects` y el candidato de ventanas se capturó en VM aislada.
+  `loadedEffects`; ventana normal capturada en KWin aislado con las cuatro
+  esquinas redondeadas y maximizada cuadrada (revertido a petición).
 - Los probes omiten GTK y `liquidglass` cuando `features.json` los desactiva.
 - El aviso de `theme_switch` ya no aparece en instalaciones lite.
 
