@@ -467,9 +467,13 @@ def _check_plasmoid_ids() -> bool:
         plugin_id = _read_kplugin_id(metadata)
         dir_name = plasmoid_dir.name
 
-        # Plasma resolves a C++ plasmoid by its directory/plugin id; the
-        # embedded metadata must not repeat KPlugin.Id (Plasma warns about it).
-        if plugin_id is None:
+        # Plasma resolves these two native C++ plasmoids by directory id and
+        # their metadata must not repeat KPlugin.Id (Plasma warns). QML
+        # packages still declare KPlugin.Id and must match their directory.
+        if plugin_id is None and dir_name in {
+            "org.kde.mac.tahoe.liquid.taskmanager",
+            "org.kde.mac.tahoe.liquid.globalmenu",
+        }:
             plugin_id = dir_name
 
         if plugin_id != dir_name:

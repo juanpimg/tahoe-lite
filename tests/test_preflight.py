@@ -225,7 +225,13 @@ def test_plasmoid_id_consistency_across_repo():
         if not metadata.is_file():
             continue
         seen += 1
-        plugin_id = json.loads(metadata.read_text())["KPlugin"].get("Id", plasmoid_dir.name)
+        plugin = json.loads(metadata.read_text())["KPlugin"]
+        native = {"org.kde.mac.tahoe.liquid.taskmanager", "org.kde.mac.tahoe.liquid.globalmenu"}
+        if plasmoid_dir.name in native:
+            assert "Id" not in plugin, f"native plasmoid {plasmoid_dir.name} repeats KPlugin.Id"
+            plugin_id = plasmoid_dir.name
+        else:
+            plugin_id = plugin.get("Id")
         assert plasmoid_dir.name == plugin_id, (
             f"directory ``{plasmoid_dir.name}`` does not match metadata "
             f"KPlugin.Id ``{plugin_id}`` — Qt QML module URI requires "
@@ -243,7 +249,8 @@ def test_layout_js_references_real_plasmoid_ids():
     layout_js = (OFFLINE_DIR / "layouts/mac-tahoe.js").read_text()
     plasmoids_dir = OFFLINE_DIR / "plasmoids"
     real_ids = {
-        json.loads((p / "metadata.json").read_text())["KPlugin"].get("Id", p.name)
+        (p.name if p.name in {"org.kde.mac.tahoe.liquid.taskmanager", "org.kde.mac.tahoe.liquid.globalmenu"}
+         else json.loads((p / "metadata.json").read_text())["KPlugin"]["Id"])
         for p in plasmoids_dir.iterdir()
         if (p / "metadata.json").is_file()
     }
@@ -688,3 +695,23 @@ def test_disk_space_soft_skip_when_qt6_paths_missing(monkeypatch):
         raise distro.Qt6PathsMissing("no qt6")
     monkeypatch.setattr(preflight, "qt6_plugins_dir", boom)
     assert preflight._check_disk_space() is True  # soft — doesn't block
+
+
+def test_preflight_rejects_qml_plasmoid_without_kplugin_id(monkeypatch, tmp_path):
+    import json
+    from preflight import _check_plasmoid_ids
+    root = tmp_path / "plasmoids"
+    native = root / "org.kde.mac.tahoe.liquid.taskmanager"
+    qml = root / "org.example.missingid"
+    for d, data in ((native, {"KPlugin": {"Name": "Task"}}),
+                    (qml, {"KPlugin": {"Name": "QML"}})):
+        d.mkdir(parents=True)
+        (d / "metadata.json").write_text(json.dumps(data))
+    monkeypatch.setattr("preflight._PLASMOID_DIR", root)
+    failures = []
+    monkeypatch.setattr("preflight.fail", failures.append)
+    monkeypatch.setattr("preflight.ok", lambda *a, **k: None)
+    monkeypatch.setattr("preflight.warn", lambda *a, **k: None)
+    assert _check_plasmoid_ids() is False
+    assert any("org.example.missingid" in f for f in failures)
+    assert not any("taskmanager" in f for f in failures)

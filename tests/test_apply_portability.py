@@ -892,11 +892,18 @@ def test_uninstall_wallpaper_has_no_hardcoded_fallback_directories():
     assert "/usr/share/wallpapers/Flow" not in source
 
 
-def test_rounded_window_corners_follow_feature_and_wizard_choice(monkeypatch):
-    monkeypatch.setattr(apply, "feat_enabled", lambda name, default=True: name == "ROUNDED_CORNERS")
+def test_rounded_window_corners_follow_feature_and_wizard_choice(monkeypatch, tmp_path):
+    features = tmp_path / "features.json"
+    features.write_text('{"rounded_corners": true}')
+    monkeypatch.setattr("paths.CONFIG_FILE", features)
+    monkeypatch.delenv("FEAT_ROUNDED_CORNERS", raising=False)
     assert apply._rounded_window_corners_enabled(None) is True
     assert apply._rounded_window_corners_enabled({}) is True
     assert apply._rounded_window_corners_enabled({"rounded_corners": True}) is True
     assert apply._rounded_window_corners_enabled({"rounded_corners": False}) is False
-    monkeypatch.setattr(apply, "feat_enabled", lambda name, default=True: False)
+    features.write_text('{"rounded_corners": false}')
     assert apply._rounded_window_corners_enabled({}) is False
+    features.write_text('{"rounded_corners": true}')
+    monkeypatch.setenv("FEAT_ROUNDED_CORNERS", "false")
+    assert apply._rounded_window_corners_enabled({}) is False
+    assert apply._rounded_window_corners_enabled({"rounded_corners": True}) is False

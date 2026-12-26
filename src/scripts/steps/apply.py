@@ -331,8 +331,18 @@ def _live_plasma_ready_quick() -> bool:
 
 
 def _rounded_window_corners_enabled(choices: dict | None) -> bool:
-    return ((not choices or choices.get("rounded_corners", True))
-            and feat_enabled("ROUNDED_CORNERS"))
+    if choices and choices.get("rounded_corners") is False:
+        return False
+    env = os.environ.get("FEAT_ROUNDED_CORNERS")
+    if env is not None:
+        return env.lower() == "true"
+    import json
+    from paths import CONFIG_FILE
+    try:
+        data = json.loads(CONFIG_FILE.read_text())
+        return data.get("rounded_corners", True) is True
+    except (OSError, ValueError):
+        return True
 
 
 def install() -> None:
