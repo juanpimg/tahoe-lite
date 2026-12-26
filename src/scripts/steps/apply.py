@@ -330,11 +330,18 @@ def _live_plasma_ready_quick() -> bool:
         return False
 
 
+def _rounded_window_corners_enabled(choices: dict | None) -> bool:
+    return ((not choices or choices.get("rounded_corners", True))
+            and feat_enabled("ROUNDED_CORNERS"))
+
+
 def install() -> None:
     from installer_choices import selected
     choices = selected()
     for choice, plugin in (("rounded_corners", "kwin4_effect_shapecornersEnabled"),):
-        if choices and not choices.get(choice, True):
+        chosen = (_rounded_window_corners_enabled(choices) if choice == "rounded_corners"
+                  else (not choices or choices.get(choice, True)))
+        if not chosen:
             if not kw_write("--file", "kwinrc", "--group", "Plugins", "--key", plugin, "false"):
                 fail("Could not disable the selected window effect")
                 return

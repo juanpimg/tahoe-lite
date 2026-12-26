@@ -426,7 +426,7 @@ def install_desktop_widgets(enabled: bool, selection=None) -> None:
             if preexisting:
                 try:
                     metadata = json.loads((target / "metadata.json").read_text())
-                    if metadata["KPlugin"]["Id"] != name:
+                    if metadata.get("KPlugin", {}).get("Id", name) != name:
                         raise ValueError("unexpected package ID")
                 except (OSError, KeyError, TypeError, ValueError) as exc:
                     fail(f"{target}: {exc}")

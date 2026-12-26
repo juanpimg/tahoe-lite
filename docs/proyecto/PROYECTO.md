@@ -30,20 +30,29 @@ Estable en lo esencial:
 - `previews=false` y `popups=false` en el escritorio: 1 `kioworker` en
   reposo en vez de 6.
 - Basura de Git limpia: `.git` bajó de ~915 MB a ~518 MB.
+- **Esquinas de ventana**: efecto KWin Rounded Corners v0.11.0 (fijado por
+  hash) activo en lite; ventanas normales, diálogos y maximizadas con las
+  cuatro esquinas redondeadas (radio 22); pantalla completa cuadrada.
+- **OSD y superficies Plasma**: el plugin de estilo respeta la máscara
+  redondeada que PlasmaQuick registra; sin halo cuadrado en el OSD.
 
 Validación VM:
 
 - Base KDE neon sellada en `build/vm-cache/prepared/neon` (~14 GB).
 - `tests/vm/qualify_lite.sh` **PASS** en KDE neon (Plasma 6.8.4, Qt 6.12.0):
   instalación, probe lite, reinicio, desinstalación y probe final.
+- 2026-12-26: **PASS** con `rounded_corners` activo; `shapecorners` aparece en
+  `loadedEffects` y el candidato de ventanas se capturó en VM aislada.
 - Los probes omiten GTK y `liquidglass` cuando `features.json` los desactiva.
 - El aviso de `theme_switch` ya no aparece en instalaciones lite.
 
 Pendiente:
-- Decidir si se recortan iconos, fuentes o wallpapers (requiere aprobación
-  visual).
-- El aviso de `KPlugin.Id` en los `.so` se acepta: el preflight del proyecto
-  lo usa para validar IDs; quitarlo exige un refactor más amplio.
+
+- Sincronizar los cambios compartidos con Golden Gate cuando su checkout esté
+  disponible (no está en este equipo).
+- Los activos de la Fase 3 se revisaron y se mantienen (ver
+  `FASE-3-ACTIVOS-2026-12-26.md`); el aviso `KPlugin.Id` de los `.so` se
+  eliminó de los metadatos de los dos plasmoides nativos.
 
 ## Arquitectura
 

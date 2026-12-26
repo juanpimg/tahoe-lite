@@ -25,13 +25,13 @@ def test_control_center_keeps_a_sized_direct_main_item():
     assert "mainItem: ControlView" in qml
 
 
-def test_component_metadata_id_matches_its_directory():
-    # Plasma warns when the embedded metadata repeats the Id, but this project
-    # uses KPlugin.Id for preflight/migration validation. Keep it consistent
-    # rather than removing it until the whole installer is refactored.
+def test_native_plugin_metadata_omits_embedded_id():
+    # Plasma resolves these C++ plasmoids by their directory/plugin id and
+    # warns when the embedded metadata repeats KPlugin.Id.
     for name in ("org.kde.mac.tahoe.liquid.taskmanager", "org.kde.mac.tahoe.liquid.globalmenu"):
         metadata = json.loads((PLASMOIDS / name / "metadata.json").read_text())
-        assert metadata["KPlugin"]["Id"] == name
+        assert "Id" not in metadata["KPlugin"], name
+        assert metadata["KPlugin"]["Name"], name
 
 
 def test_taskmanager_resources_include_audio_symbols():
@@ -258,3 +258,18 @@ window.navigate_settings("material-editor")
 assert window.page == "theme", window.page
 """
     subprocess.run([sys.executable, "-c", script], cwd=REPO, env=env, check=True, timeout=30)
+
+
+def test_lite_enables_rounded_window_corners_without_liquid_glass():
+    from installer_choices import validate
+
+    features = json.loads((REPO / "features.json").read_text())
+    assert features["rounded_corners"] is True
+    # Rounded window corners are the lite replacement for the disabled glass
+    # effects; they must survive profile validation while glass stays off.
+    choices = validate({"acrylic_glass": True, "rounded_corners": True, "backdrop_blur_mix": True})
+    assert choices["rounded_corners"] is True
+    assert choices["acrylic_glass"] is False
+    assert choices["backdrop_blur_mix"] is False
+    assert validate({})["rounded_corners"] is True
+    assert validate({"rounded_corners": False})["rounded_corners"] is True

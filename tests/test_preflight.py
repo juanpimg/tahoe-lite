@@ -225,7 +225,7 @@ def test_plasmoid_id_consistency_across_repo():
         if not metadata.is_file():
             continue
         seen += 1
-        plugin_id = json.loads(metadata.read_text())["KPlugin"]["Id"]
+        plugin_id = json.loads(metadata.read_text())["KPlugin"].get("Id", plasmoid_dir.name)
         assert plasmoid_dir.name == plugin_id, (
             f"directory ``{plasmoid_dir.name}`` does not match metadata "
             f"KPlugin.Id ``{plugin_id}`` — Qt QML module URI requires "
@@ -243,7 +243,7 @@ def test_layout_js_references_real_plasmoid_ids():
     layout_js = (OFFLINE_DIR / "layouts/mac-tahoe.js").read_text()
     plasmoids_dir = OFFLINE_DIR / "plasmoids"
     real_ids = {
-        json.loads((p / "metadata.json").read_text())["KPlugin"]["Id"]
+        json.loads((p / "metadata.json").read_text())["KPlugin"].get("Id", p.name)
         for p in plasmoids_dir.iterdir()
         if (p / "metadata.json").is_file()
     }

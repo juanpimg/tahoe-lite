@@ -467,10 +467,10 @@ def _check_plasmoid_ids() -> bool:
         plugin_id = _read_kplugin_id(metadata)
         dir_name = plasmoid_dir.name
 
+        # Plasma resolves a C++ plasmoid by its directory/plugin id; the
+        # embedded metadata must not repeat KPlugin.Id (Plasma warns about it).
         if plugin_id is None:
-            fail(tr('{dir_name}: metadata.json missing KPlugin.Id', dir_name=dir_name))
-            all_ok = False
-            continue
+            plugin_id = dir_name
 
         if plugin_id != dir_name:
             fail(tr('{dir_name}: dir name does not match metadata.Id ({plugin_id})', dir_name=dir_name, plugin_id=plugin_id))

@@ -11,7 +11,6 @@
         "Description[zh_CN]": "带 macOS 风格徽标的 MacTahoe Liquid KDE Dock 任务管理器",
         "EnabledByDefault": false,
         "Icon": "preferences-system-windows",
-        "Id": "org.kde.mac.tahoe.liquid.taskmanager",
         "License": "GPL-3.0",
         "Name": "Task Manager",
         "Name[es]": "Gestor de tareas",

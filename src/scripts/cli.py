@@ -66,7 +66,7 @@ def _cancellable_entrypoint(func):
 
 ALL_FEATURES = [
     "wallpapers", "fonts", "cursors", "plasma_theme", "window_decorations",
-    "kvantum", "color_schemes", "icons", "plasmoids", "globalmenu",
+    "rounded_corners", "kvantum", "color_schemes", "icons", "plasmoids", "globalmenu",
     "global_theme", "layout", "sounds", "gtk", "terminal", "firefox", "sddm", "plymouth", "apps",
     "nautilus", "nautilus_bookmarks", "portals", "oled_care", "clipboard", "apply_theme",
     "kconf_update",
@@ -76,7 +76,7 @@ ALL_FEATURES = [
 # sees the new panel/dock packages, and may be retried once after the restart.
 INSTALL_ORDER = [
     "fonts", "color_schemes", "plasma_theme", "window_decorations",
-    "kvantum", "gtk", "terminal", "firefox", "icons", "cursors", "global_theme", "wallpapers",
+    "rounded_corners", "kvantum", "gtk", "terminal", "firefox", "icons", "cursors", "global_theme", "wallpapers",
     "sounds",
     "kconf_update",
     "plasmoids", "globalmenu",
@@ -89,6 +89,7 @@ FEATURE_DESC = {
     "cursors": "Pointer theme",
     "plasma_theme": "Panels and widgets",
     "window_decorations": "Window frames",
+    "rounded_corners": "Rounded Corners",
     "kvantum": "Qt app styling",
     "color_schemes": "Light and dark palettes",
     "icons": "App and system icons",

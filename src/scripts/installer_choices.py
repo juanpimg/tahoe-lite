@@ -164,7 +164,7 @@ def defaults() -> dict:
     return dict(
         finder_opaque=True, material_blend={}, always_show_spotlight=always_show_spotlight(), appearance="dark", appearance_explicit=True, icons="regular", icon_appearance="auto", color="blue", wallpaper=edition,
         wallpaper_explicit=True, wallpaper_path="", launcher="tahoe", panel=True, dock=True, reset_layout=True,
-        backdrop_blur_mix=False, acrylic_glass=False, rounded_corners=False, shadows="medium", fonts=True,
+        backdrop_blur_mix=False, acrylic_glass=False, rounded_corners=True, shadows="medium", fonts=True,
         firefox=False, firefox_swipe=False, terminal=False,
         window_controls="glassy" if edition == "golden" else "flat", button_position="left",
         files="keep", nautilus_bookmarks=False, plymouth=False, boot_icon="apple", glass_style="normal",
@@ -215,8 +215,9 @@ def validate(value: object) -> dict:
         raise ValueError("Invalid wallpaper path")
     if result["wallpaper"] == "custom" and not os.path.isabs(path):
         raise ValueError("Choose a wallpaper file")
-    # Lite profile keeps the optional glass effects disabled, including for older profiles.
-    result.update(acrylic_glass=False, rounded_corners=False, backdrop_blur_mix=False)
+    # Lite profile keeps the optional glass effects disabled, including for older
+    # profiles, while rounded window corners are the lite-safe corner treatment.
+    result.update(acrylic_glass=False, rounded_corners=True, backdrop_blur_mix=False)
     if not result["firefox"]:
         result["firefox_swipe"] = False
     result["icon_appearance"] = icon_appearance(result)

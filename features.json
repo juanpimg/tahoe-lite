@@ -4,6 +4,7 @@
   "cursors":            true,
   "plasma_theme":       true,
   "window_decorations": true,
+  "rounded_corners":    true,
   "kvantum":            true,
   "color_schemes":      true,
   "icons":              true,

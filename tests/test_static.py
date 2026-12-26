@@ -397,7 +397,7 @@ def test_features_json_and_cli_feature_list_match(repo):
     # Every feature in features.json must be referenced as a string
     # literal somewhere in cli.py (ALL_FEATURES, INSTALL_ORDER, or
     # FEATURE_DESC).
-    retired = {"acrylic_glass", "rounded_corners"}
+    retired = {"acrylic_glass"}
     missing = [k for k in feats if k not in retired and f'"{k}"' not in text]
     assert not missing, (
         f"features.json keys not referenced in cli.py: {missing}"

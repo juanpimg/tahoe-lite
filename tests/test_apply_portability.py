@@ -890,3 +890,13 @@ def test_uninstall_wallpaper_has_no_hardcoded_fallback_directories():
     assert "/usr/share/wallpapers/Next" not in source
     assert "/usr/share/wallpapers/Breeze" not in source
     assert "/usr/share/wallpapers/Flow" not in source
+
+
+def test_rounded_window_corners_follow_feature_and_wizard_choice(monkeypatch):
+    monkeypatch.setattr(apply, "feat_enabled", lambda name, default=True: name == "ROUNDED_CORNERS")
+    assert apply._rounded_window_corners_enabled(None) is True
+    assert apply._rounded_window_corners_enabled({}) is True
+    assert apply._rounded_window_corners_enabled({"rounded_corners": True}) is True
+    assert apply._rounded_window_corners_enabled({"rounded_corners": False}) is False
+    monkeypatch.setattr(apply, "feat_enabled", lambda name, default=True: False)
+    assert apply._rounded_window_corners_enabled({}) is False

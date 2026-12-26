@@ -259,8 +259,9 @@ window = InstallerWindow(_make_installer_bridge())
 window.advance()
 for key in ("wallpaper", "launcher", "icons", "color", "panel", "install_settings"):
     assert window.choices[key] == options[key]
-for key in ("acrylic_glass", "rounded_corners", "backdrop_blur_mix"):
-    assert window.choices[key] is True
+assert window.choices["rounded_corners"] is True
+assert window.choices["acrylic_glass"] is False
+assert window.choices["backdrop_blur_mix"] is False
 changed = sys.argv[1] == "MacGoldenGate" and sys.argv[2] == "MacTahoe"
 assert window.choices["reset_layout"]
 assert window.choices["glass_style"] == "normal"
