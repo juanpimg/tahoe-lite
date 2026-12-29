@@ -323,6 +323,31 @@ class WindowBehaviorTest(unittest.TestCase):
         tray.QTest.qWait(220)
         card.deleteLater()
 
+    def test_x11_poll_closes_on_outside_button_press(self):
+        owner = tray.OpenCodeTray.__new__(tray.OpenCodeTray)
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        card.animate_show(QPoint(100, 50))
+        tray.QTest.qWait(220)
+        owner.card = card
+        owner.icon_x = 1105
+        screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
+        old = tray.QApplication.screenAt
+        old_dpr = getattr(screen, "devicePixelRatio", None)
+        screen.devicePixelRatio = lambda: 1.0
+        samples = [(10, 600, 256), (120, 70, 256), (10, 600, 0)]
+        owner.outside = type("Watcher", (), {"poll": lambda self: samples.pop(0)})()
+        tray.QApplication.screenAt = staticmethod(lambda _p: screen)
+        try:
+            owner._poll_outside_click()  # fuera con botón -> cierra
+            self.assertTrue(card._closing)
+        finally:
+            tray.QApplication.screenAt = old
+            if old_dpr is None:
+                del screen.devicePixelRatio
+        tray.QTest.qWait(220)
+        self.assertFalse(card.isVisible())
+        card.deleteLater()
+
     def test_app_event_filter_closes_on_outside_press(self):
         owner = tray.OpenCodeTray.__new__(tray.OpenCodeTray)
         card = tray.QuotaCard(on_refresh=lambda: None)

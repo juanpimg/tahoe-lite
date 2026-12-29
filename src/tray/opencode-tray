@@ -17,6 +17,18 @@ import re
 import subprocess
 import sys
 import time
+from ctypes import (
+    CDLL,
+    POINTER,
+    c_bool,
+    c_char_p,
+    c_int,
+    c_ulong,
+    c_uint,
+    c_void_p,
+    byref,
+)
+from functools import cache
 from datetime import datetime, timezone
 
 # En Wayland un popup sin ventana padre no se mapea ni se puede posicionar.
@@ -24,9 +36,11 @@ from datetime import datetime, timezone
 if os.environ.get("DISPLAY"):
     os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
 
+from PyQt6 import sip
 from PyQt6.QtCore import (
     QEasingCurve,
     QEvent,
+    QLibraryInfo,
     QObject,
     QParallelAnimationGroup,
     QPoint,
@@ -41,11 +55,13 @@ from PyQt6.QtGui import (
     QColor,
     QCursor,
     QFont,
+    QGuiApplication,
     QIcon,
     QLinearGradient,
     QPainter,
     QPainterPath,
     QPixmap,
+    QRegion,
 )
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (
@@ -135,11 +151,10 @@ def desktop_app_units():
 
 
 SHADOW_MARGIN = 12
-# Acabado de los applets nativos (NotificationSurface / ControlTile): radio 20,
-# tinte oscuro, borde con brillo y sombra suave. Sin máscara binaria de X11
-# (esquinas escalonadas) ni blur de KWin detrás del popup frameless (parche
-# cuadrado fuera del contorno redondeado).
-GLASS_FILL = (28, 28, 30, 236)
+# Acabado de los applets nativos (NotificationSurface / menu_style.cpp):
+# radio 20, tinte oscuro translúcido sobre el blur de KWin, borde con brillo
+# y sombra suave, sin máscara binaria de X11 (esquinas escalonadas).
+GLASS_FILL = (28, 28, 30, 172)
 GLASS_RIM = ((0.0, 96), (0.55, 52), (1.0, 72))
 GLASS_RADIUS = 20.0
 
@@ -163,6 +178,80 @@ def glass_shape(rect):
                 path.lineTo(point)
     path.closeSubpath()
     return path
+
+
+@cache
+def _window_effects():
+    platform = QGuiApplication.platformName()
+    if platform != "xcb" and not platform.startswith("wayland"):
+        return None
+    if "/PyQt6/Qt6/" in QLibraryInfo.path(QLibraryInfo.LibraryPath.LibrariesPath) + "/":
+        return None
+    try:
+        library = CDLL("libKF6WindowSystem.so.6")
+        available = library._ZN14KWindowEffects17isEffectAvailableENS_6EffectE
+        available.argtypes = [c_int]
+        available.restype = c_bool
+        blur = library._ZN14KWindowEffects16enableBlurBehindEP7QWindowbRK7QRegion
+        blur.argtypes = [c_void_p, c_bool, c_void_p]
+        blur.restype = None
+    except (OSError, AttributeError):
+        return None
+    return library, available, blur
+
+
+def set_window_blur(window, region):
+    effects = _window_effects()
+    if effects is None or window is None:
+        return False
+    _, available, blur = effects
+    enabled = not region.isEmpty()
+    blur(sip.unwrapinstance(window), enabled, sip.unwrapinstance(region))
+    return enabled and available(7)  # KWindowEffects::BlurBehind
+
+
+class OutsideClickWatcher:
+    """Detecta botones pulsados en X11 aunque el clic caiga fuera de la app."""
+
+    def __init__(self):
+        self.x11 = None
+        self.display = None
+        self.root = 0
+        try:
+            x11 = CDLL("libX11.so.6")
+            x11.XOpenDisplay.restype = c_void_p
+            x11.XOpenDisplay.argtypes = [c_char_p]
+            x11.XDefaultRootWindow.restype = c_ulong
+            x11.XDefaultRootWindow.argtypes = [c_void_p]
+            x11.XQueryPointer.restype = c_int
+            x11.XQueryPointer.argtypes = [
+                c_void_p, c_ulong, POINTER(c_ulong), POINTER(c_ulong),
+                POINTER(c_int), POINTER(c_int), POINTER(c_int),
+                POINTER(c_int), POINTER(c_uint),
+            ]
+            display = x11.XOpenDisplay(None)
+            if display:
+                self.x11 = x11
+                self.display = display
+                self.root = x11.XDefaultRootWindow(display)
+        except (OSError, AttributeError):
+            self.display = None
+
+    def poll(self):
+        """Devuelve (x, y, máscara de botones) en coordenadas físicas X11."""
+        if not self.display:
+            return None
+        root_child = c_ulong()
+        rx, ry, wx, wy = c_int(), c_int(), c_int(), c_int()
+        mask = c_uint()
+        ok = self.x11.XQueryPointer(
+            self.display, self.root,
+            byref(root_child), byref(root_child),
+            byref(rx), byref(ry), byref(wx), byref(wy), byref(mask),
+        )
+        if not ok:
+            return None
+        return rx.value, ry.value, mask.value
 
 
 QUOTA_PROVIDER_TITLES = {
@@ -591,6 +680,25 @@ class QuotaCard(QWidget):
             SHADOW_MARGIN, SHADOW_MARGIN, -SHADOW_MARGIN, -SHADOW_MARGIN
         )
 
+    def _apply_blur(self):
+        window = self.windowHandle()
+        if window is None:
+            return
+        # KWin conserva un puntero a la región; debe vivir tanto como la ventana.
+        self._blur_region = QRegion(
+            glass_shape(self._shape_rect()).toFillPolygon().toPolygon()
+        )
+        set_window_blur(window, self._blur_region)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        QTimer.singleShot(0, self._apply_blur)
+
+    def hideEvent(self, event):
+        if self.mouseGrabber() == self:
+            self.releaseMouse()
+        super().hideEvent(event)
+
     def animate_show(self, position):
         """Abre la tarjeta con fundido y descenso suave desde la barra."""
         self._anim.stop()
@@ -636,11 +744,6 @@ class QuotaCard(QWidget):
                 self.releaseMouse()
             super().hide()
             self.setWindowOpacity(1.0)
-
-    def hideEvent(self, event):
-        if self.mouseGrabber() == self:
-            self.releaseMouse()
-        super().hideEvent(event)
 
     def mousePressEvent(self, event):
         pos = event.globalPosition().toPoint()
@@ -792,6 +895,7 @@ class OpenCodeTray(QObject):
 
         self.icon_x = self._load_icon_x()
         self._leave_due = None
+        self.outside = OutsideClickWatcher()
         app.installEventFilter(self)
 
         self.tray.activated.connect(self.on_tray_activated)
@@ -811,6 +915,11 @@ class OpenCodeTray(QObject):
         self.hover_timer = QTimer()
         self.hover_timer.timeout.connect(self._check_hover)
         self.hover_timer.start(150)
+
+        # Clic fuera sobre cualquier ventana o el escritorio (X11 global).
+        self.outside_timer = QTimer()
+        self.outside_timer.timeout.connect(self._poll_outside_click)
+        self.outside_timer.start(50)
 
         self.tray.show()
 
@@ -856,6 +965,28 @@ class OpenCodeTray(QObject):
             and abs(pos.x() - self.icon_x) <= 16
             and (edge in ("top", "bottom") or abs(pos.y() - self.icon_x) <= 16)
         )
+
+    def _poll_outside_click(self):
+        if not self.card.isVisible() or self.card._closing:
+            return
+        sample = self.outside.poll()
+        if sample is None:
+            return
+        x, y, mask = sample
+        if not mask & 0x1F00:  # Button1Mask..Button5Mask
+            return
+        cursor = QCursor.pos()
+        screen = QApplication.screenAt(cursor) or QApplication.primaryScreen()
+        if screen is None:
+            return
+        ratio = 1.0 / (screen.devicePixelRatio() or 1.0)
+        pos = QPointF(x * ratio, y * ratio).toPoint()
+        if self.card.geometry().contains(pos):
+            return
+        edge, avail = self._panel_edge(screen)
+        if self._over_icon(pos, edge, avail):
+            return
+        self.card.close_card()
 
     def eventFilter(self, obj, event):
         if (
