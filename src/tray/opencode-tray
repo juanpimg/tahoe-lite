@@ -1,0 +1,999 @@
+#!/usr/bin/env python3
+"""Icono de bandeja para OpenCode en Tahoe Lite.
+
+Muestra en la barra si el servidor de OpenCode está corriendo en segundo
+plano, permite pararlo por completo o reanudarlo y muestra una tarjeta glass,
+al estilo de los applets del tema (Bluetooth / Centro de Control), con el uso
+de cuota de las suscripciones (OpenCode Go, Claude y OpenKodo).
+
+Tema de referencia: https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde
+"""
+
+import glob
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+
+# En Wayland un popup sin ventana padre no se mapea ni se puede posicionar.
+# Con XWayland (xcb) la tarjeta puede anclarse justo debajo de la barra.
+if os.environ.get("DISPLAY"):
+    os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
+
+from PyQt6.QtCore import (
+    QEasingCurve,
+    QEvent,
+    QObject,
+    QParallelAnimationGroup,
+    QPoint,
+    QPointF,
+    QPropertyAnimation,
+    QRectF,
+    Qt,
+    QTimer,
+)
+from PyQt6.QtGui import (
+    QAction,
+    QColor,
+    QCursor,
+    QFont,
+    QIcon,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPixmap,
+)
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QSystemTrayIcon,
+    QVBoxLayout,
+    QWidget,
+)
+
+WATCHDOG_UNIT = "app-opencode\\x2dwatchdog@autostart.service"
+APP_UNIT_GLOB = "app-ai.opencode.desktop@*"
+SERVER_PAT = "opencode-cli serve --service"
+BASE_ICON = os.path.expanduser("~/.local/share/shelly-icons/src/48x48/opencode.png")
+STATE_FILE = os.path.expanduser("~/.local/state/opencode/service.json")
+ICON_POS_FILE = os.path.expanduser("~/.local/state/opencode-tray-icon.json")
+STATE_ICON_NAMES = {True: "opencode-tray-running-v2", False: "opencode-tray-stopped-v2"}
+
+
+def run(cmd, timeout=15):
+    """Ejecuta un comando sin lanzar excepciones por fallos o timeouts."""
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def find_cli():
+    """CLI de rune más reciente (la ruta incluye la versión)."""
+    paths = glob.glob(
+        os.path.expanduser("~/.local/share/rune-opencode.stable/cli/*/opencode-cli")
+    )
+
+    def version_key(path):
+        version = path.split("/cli/")[-1].split("/")[0]
+        return [int(n) for n in re.findall(r"\d+", version)]
+
+    return sorted(paths, key=version_key)[-1] if paths else None
+
+
+def server_pid():
+    """PID del servidor según service.json, solo si el proceso sigue vivo."""
+    try:
+        with open(STATE_FILE) as fh:
+            pid = int(json.load(fh).get("pid", 0))
+    except (OSError, ValueError, json.JSONDecodeError):
+        return 0
+    if pid > 0 and os.path.exists(f"/proc/{pid}"):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                if b"opencode" in fh.read():
+                    return pid
+        except OSError:
+            pass
+    return 0
+
+
+def server_running():
+    if server_pid():
+        return True
+    result = run(["pgrep", "-f", SERVER_PAT])
+    return bool(result and result.returncode == 0)
+
+
+def watchdog_active():
+    result = run(["systemctl", "--user", "is-active", WATCHDOG_UNIT])
+    return bool(result and result.stdout.strip() == "active")
+
+
+def desktop_app_units():
+    result = run(
+        ["systemctl", "--user", "list-units", "--all", "--plain", "--no-legend",
+         APP_UNIT_GLOB]
+    )
+    units = []
+    if result:
+        for line in result.stdout.splitlines():
+            parts = line.split()
+            if parts:
+                units.append(parts[0])
+    return units
+
+
+SHADOW_MARGIN = 12
+# Acabado de los applets nativos (NotificationSurface / ControlTile): radio 20,
+# tinte oscuro, borde con brillo y sombra suave. Sin máscara binaria de X11
+# (esquinas escalonadas) ni blur de KWin detrás del popup frameless (parche
+# cuadrado fuera del contorno redondeado).
+GLASS_FILL = (28, 28, 30, 236)
+GLASS_RIM = ((0.0, 96), (0.55, 52), (1.0, 72))
+GLASS_RADIUS = 20.0
+
+
+def glass_shape(rect):
+    """Contorno superelíptico del estilo glass de los menús de Tahoe Lite."""
+    rect = QRectF(rect)
+    radius = min(GLASS_RADIUS, min(rect.width(), rect.height()) / 2)
+    path = QPainterPath()
+    for corner in range(4):
+        cx = rect.right() - radius if corner in (0, 1) else rect.left() + radius
+        cy = rect.top() + radius if corner in (0, 3) else rect.bottom() - radius
+        for i in range(65):
+            angle = (-90 + corner * 90 + i * 90.0 / 64) * math.pi / 180
+            px = math.copysign(abs(math.cos(angle)) ** (2.0 / 3.1), math.cos(angle))
+            py = math.copysign(abs(math.sin(angle)) ** (2.0 / 3.1), math.sin(angle))
+            point = QPointF(cx + radius * px, cy + radius * py)
+            if corner == 0 and i == 0:
+                path.moveTo(point)
+            else:
+                path.lineTo(point)
+    path.closeSubpath()
+    return path
+
+
+QUOTA_PROVIDER_TITLES = {
+    "opencode-go": "OpenCode Go",
+    "anthropic": "Claude Pro",
+}
+QUOTA_LABEL_WORDS = {
+    "Weekly": "Semanal",
+    "Monthly": "Mes",
+    "Daily": "Día",
+}
+# Paleta semántica del tema oscuro de Tahoe Lite (SF Pro + tokens de Apple).
+THEME_TEXT = "#f5f5f7"
+THEME_TEXT_SECONDARY = "#c7c7cc"
+THEME_TEXT_MUTED = "#98989d"
+THEME_SEPARATOR = "rgba(255, 255, 255, 28)"
+THEME_TRACK = "rgba(255, 255, 255, 42)"
+THEME_GOOD = "#30d158"
+THEME_WARNING = "#ff9f0a"
+THEME_LOW = "#ff453a"
+QUOTA_COLORS = {"good": THEME_GOOD, "warning": THEME_WARNING, "low": THEME_LOW}
+THEME_FONT = "SF Pro Text"
+
+
+def quota_export_path():
+    cache = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    return os.path.join(cache, "opencode", "quota-export.json")
+
+
+def _friendly_label(raw):
+    return " · ".join(
+        QUOTA_LABEL_WORDS.get(part.strip(), part.strip()) for part in raw.split(" · ")
+    )
+
+
+def _entry_label(entry, title, account):
+    name = str(entry.get("name") or "").strip()
+    prefixes = []
+    if account:
+        prefixes.append(f"Custom providers ({account}) ")
+    if title:
+        prefixes.append(f"{title} ")
+    prefixes.extend(["Anthropic ", "OpenCode Go "])
+    raw = name
+    for prefix in prefixes:
+        if raw.startswith(prefix):
+            raw = raw[len(prefix):].strip()
+            break
+    else:
+        if raw.startswith("Custom providers (") and ") " in raw:
+            raw = raw.split(") ", 1)[1].strip()
+    if not raw:
+        raw = str(entry.get("window") or "?")
+    return _friendly_label(raw)
+
+
+def _entry_reset_at(value):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return None
+    try:
+        return datetime.fromtimestamp(value, tz=timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _parse_provider_entries(provider_id, provider, title, account=None):
+    rows = []
+    entries = provider.get("entries") if isinstance(provider, dict) else None
+    if isinstance(entries, list):
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("renderType") != "percent":
+                continue
+            remaining = entry.get("percentRemaining")
+            if not isinstance(remaining, (int, float)) or isinstance(remaining, bool):
+                continue
+            used = max(0.0, min(100.0, 100.0 - float(remaining)))
+            rows.append(
+                {
+                    "label": _entry_label(entry, title, account),
+                    "used": used,
+                    "remaining": float(remaining),
+                    "reset_at": _entry_reset_at(entry.get("resetAt")),
+                }
+            )
+    status = str(provider.get("status") or "ok") if isinstance(provider, dict) else "ok"
+    error = provider.get("error") if isinstance(provider, dict) else None
+    if not rows and status != "error" and not error:
+        return None
+    return {
+        "id": provider_id,
+        "title": title,
+        "status": status,
+        "error": str(error) if error else None,
+        "rows": rows,
+    }
+
+
+def parse_quota_export(data):
+    if not isinstance(data, dict):
+        return []
+    providers = data.get("providers")
+    if not isinstance(providers, dict):
+        return []
+    result = []
+    for pid in ("opencode-go", "anthropic"):
+        if pid in providers:
+            item = _parse_provider_entries(
+                pid, providers[pid], QUOTA_PROVIDER_TITLES[pid]
+            )
+            if item:
+                result.append(item)
+    custom = providers.get("quota-providers")
+    if isinstance(custom, dict) and custom.get("status") == "ok":
+        groups = {}
+        entries = custom.get("entries")
+        if isinstance(entries, list):
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                account = str(entry.get("account") or "").strip() or "Custom"
+                groups.setdefault(account, {"status": "ok", "entries": []})[
+                    "entries"
+                ].append(entry)
+        for account in sorted(groups):
+            item = _parse_provider_entries(
+                "quota-providers", groups[account], account, account
+            )
+            if item:
+                result.append(item)
+    elif isinstance(custom, dict) and custom.get("status") == "error":
+        item = _parse_provider_entries("quota-providers", custom, "Custom")
+        if item:
+            result.append(item)
+    return result
+
+
+def format_countdown(reset_at, now=None):
+    if reset_at is None:
+        return ""
+    now = now or datetime.now(timezone.utc)
+    if reset_at.tzinfo is None:
+        reset_at = reset_at.replace(tzinfo=timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    seconds = (reset_at - now).total_seconds()
+    if seconds <= 0:
+        return "ahora"
+    minutes = int(seconds // 60)
+    if minutes < 1:
+        return "<1m"
+    if minutes < 60:
+        return f"{minutes}m"
+    hours, mins = divmod(minutes, 60)
+    if hours < 24:
+        return f"{hours}h {mins}m" if mins else f"{hours}h"
+    days, rem_hours = divmod(hours, 24)
+    return f"{days}d {rem_hours}h" if rem_hours else f"{days}d"
+
+
+def quota_level(remaining):
+    """Color semántico según el porcentaje de cuota restante."""
+    if remaining <= 10:
+        return "low"
+    if remaining <= 30:
+        return "warning"
+    return "good"
+
+
+def place_popup(width, height, screen, anchor_x=None):
+    """Ancla la tarjeta justo debajo del icono, o a la bandeja derecha.
+
+    En Wayland/SNI QSystemTrayIcon.geometry() está vacío; la posición exacta
+    del icono se aprende del cursor al hacer clic y se reutiliza en hover.
+    """
+    full = screen.geometry()
+    avail = screen.availableGeometry()
+    gaps = {
+        "top": avail.top() - full.top(),
+        "bottom": full.bottom() - avail.bottom(),
+        "left": avail.left() - full.left(),
+        "right": full.right() - avail.right(),
+    }
+    edge = max(gaps, key=gaps.get)
+    margin = 8
+    if edge in ("top", "bottom"):
+        x = (anchor_x - width // 2) if anchor_x is not None else avail.right() - width - margin
+        y = avail.top() + 8 if edge == "top" else avail.bottom() - height - 8
+    elif edge == "right":
+        x, y = avail.right() - width - 8, avail.top() + margin
+    else:
+        x, y = avail.left() + 8, avail.top() + margin
+    x = max(avail.left() + margin, min(x, avail.right() - width - margin))
+    y = max(avail.top() + margin, min(y, avail.bottom() - height - margin))
+    return x, y
+
+
+def load_quota_export(path=None):
+    path = path or quota_export_path()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return [], None
+    providers = parse_quota_export(data)
+    exported_at = None
+    exported = data.get("exportedAt") if isinstance(data, dict) else None
+    if isinstance(exported, (int, float)) and not isinstance(exported, bool):
+        try:
+            exported_at = datetime.fromtimestamp(exported, tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            exported_at = None
+    return providers, exported_at
+
+
+ZOOM = 0.85  # margen alrededor del icono para que respire en la barra
+
+
+def base_pixmap(size=512):
+    """Icono oficial de la app (tema hicolor), con respaldos."""
+    icon = QIcon.fromTheme("opencode")
+    if not icon.isNull():
+        pixmap = icon.pixmap(size, size)
+        if not pixmap.isNull():
+            return pixmap
+    candidates = glob.glob("/usr/share/icons/hicolor/*/apps/opencode.png")
+    if candidates:
+        largest = max(candidates, key=lambda path: QPixmap(path).width())
+        pixmap = QPixmap(largest)
+        if not pixmap.isNull():
+            return pixmap.scaled(
+                size, size,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+    return QPixmap(BASE_ICON)
+
+
+def zoomed_pixmap(size=512):
+    """Icono recortado para que el glifo se lea a tamaño de barra."""
+    source = base_pixmap(size)
+    if source.isNull():
+        return source
+    scaled = source.scaled(
+        int(size * ZOOM), int(size * ZOOM),
+        Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation,
+    )
+    canvas = QPixmap(size, size)
+    canvas.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(canvas)
+    offset = (size - scaled.width()) // 2
+    painter.drawPixmap(offset, offset, scaled)
+    painter.end()
+    return canvas
+
+
+def build_icon(running):
+    """Icono de la app con insignia verde (activo) o roja (parado)."""
+    themed = QIcon.fromTheme(STATE_ICON_NAMES[running])
+    if not themed.isNull():
+        return themed
+    base = zoomed_pixmap()
+    if base.isNull():
+        return QIcon.fromTheme("utilities-terminal")
+    icon = QIcon()
+    for size in (16, 22, 24, 32, 48, 64, 128, 256):
+        pixmap = base.scaled(
+            size, size,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        result = QPixmap(size, size)
+        result.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(result)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setOpacity(1.0 if running else 0.4)
+        painter.drawPixmap(0, 0, pixmap)
+        painter.setOpacity(1.0)
+        dot = max(size // 3, 5)
+        margin = max(size // 32, 1)
+        x = size - dot - margin
+        y = size - dot - margin
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(0, 0, 0, 170))
+        painter.drawEllipse(x - margin, y - margin, dot + 2 * margin, dot + 2 * margin)
+        painter.setBrush(QColor("#2ecc71") if running else QColor("#e74c3c"))
+        painter.drawEllipse(x, y, dot, dot)
+        if size >= 32:
+            painter.setBrush(QColor(255, 255, 255, 100))
+            painter.drawEllipse(x + dot // 4, y + dot // 4, dot // 3, dot // 3)
+        painter.end()
+        icon.addPixmap(result)
+    return icon
+
+
+def _clear_layout(layout):
+    while layout.count():
+        item = layout.takeAt(0)
+        widget = item.widget()
+        if widget is not None:
+            widget.deleteLater()
+        elif item.layout() is not None:
+            _clear_layout(item.layout())
+
+
+class BatteryBar(QWidget):
+    """Píldora de cuota restante con el estilo de los controles del tema."""
+
+    def __init__(self, remaining=100.0):
+        super().__init__()
+        self._remaining = max(0.0, min(100.0, float(remaining)))
+        self.setFixedSize(138, 7)
+
+    def value(self):
+        return self._remaining
+
+    def setValue(self, remaining):
+        remaining = max(0.0, min(100.0, float(remaining)))
+        if remaining != self._remaining:
+            self._remaining = remaining
+            self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        rect = QRectF(self.rect())
+        radius = rect.height() / 2
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(255, 255, 255, 42))
+        painter.drawRoundedRect(rect, radius, radius)
+        if self._remaining <= 0:
+            return
+        width = max(rect.height(), rect.width() * self._remaining / 100.0)
+        width = min(width, rect.width())
+        fill = QRectF(rect.left(), rect.top(), width, rect.height())
+        painter.setBrush(QColor(QUOTA_COLORS[quota_level(self._remaining)]))
+        painter.drawRoundedRect(fill, radius, radius)
+        # Brillo superior sutil, como los controles nativos del tema.
+        highlight = QRectF(fill.left(), fill.top(), fill.width(), fill.height() / 2)
+        painter.setBrush(QColor(255, 255, 255, 48))
+        painter.drawRoundedRect(highlight, radius / 2, radius / 2)
+
+
+class QuotaCard(QWidget):
+    """Tarjeta flotante con el uso de cuota de cada suscripción."""
+
+    STYLE = f"""
+    QFrame#quotaCard {{ background: transparent; border: none; }}
+    QLabel {{ font-family: "{THEME_FONT}", "Inter", sans-serif; }}
+    QLabel#quotaStatus {{ color: {THEME_TEXT}; font-size: 12px; font-weight: 500; }}
+    QLabel#quotaProvider {{ color: {THEME_TEXT}; font-size: 12px; font-weight: 600; }}
+    QLabel#quotaLabel {{ color: {THEME_TEXT_SECONDARY}; font-size: 11px; }}
+    QLabel#quotaPercent {{ font-size: 11px; font-weight: 500; }}
+    QLabel#quotaReset {{ color: {THEME_TEXT_MUTED}; font-size: 11px; }}
+    QLabel#quotaMuted {{ color: {THEME_TEXT_MUTED}; font-size: 11px; }}
+    QLabel#quotaError {{ color: {THEME_LOW}; font-size: 11px; }}
+    QFrame#quotaSeparator, QFrame#quotaGroupSeparator {{
+        background: {THEME_SEPARATOR}; border: none; min-height: 1px; max-height: 1px;
+    }}
+    """
+
+    def __init__(self, on_refresh=None):
+        super().__init__()
+        self.on_refresh = on_refresh
+        self.providers = []
+        self.exported_at = None
+        self.setWindowTitle("Cuotas")
+        self.setWindowFlags(
+            Qt.WindowType.Popup
+            | Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.NoDropShadowWindowHint
+        )
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setFont(QFont(THEME_FONT, 11))
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(
+            SHADOW_MARGIN, SHADOW_MARGIN, SHADOW_MARGIN, SHADOW_MARGIN
+        )
+        self.frame = QFrame(self)
+        self.frame.setObjectName("quotaCard")
+        self.setStyleSheet(self.STYLE)
+        outer.addWidget(self.frame)
+        layout = QVBoxLayout(self.frame)
+        layout.setContentsMargins(16, 12, 16, 14)
+        layout.setSpacing(9)
+
+        header = QHBoxLayout()
+        header.setSpacing(7)
+        self.status_dot = QLabel()
+        self.status_dot.setObjectName("quotaStatusDot")
+        self.status_dot.setFixedSize(8, 8)
+        self.server_label = QLabel("Servidor —")
+        self.server_label.setObjectName("quotaStatus")
+        self.watchdog_label = QLabel("Watchdog —")
+        self.watchdog_label.setObjectName("quotaMuted")
+        header.addWidget(self.status_dot, 0, Qt.AlignmentFlag.AlignVCenter)
+        header.addWidget(self.server_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        header.addStretch(1)
+        header.addWidget(self.watchdog_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addLayout(header)
+
+        separator = QFrame()
+        separator.setObjectName("quotaSeparator")
+        layout.addWidget(separator)
+
+        self.body = QVBoxLayout()
+        self.body.setSpacing(10)
+        layout.addLayout(self.body)
+        self.setFixedWidth(372)
+
+        # Animación de entrada/salida al estilo de los popups nativos:
+        # fundido + desplazamiento vertical suave.
+        self._target_pos = QPoint()
+        self._closing = False
+        self._fade = QPropertyAnimation(self, b"windowOpacity")
+        self._slide = QPropertyAnimation(self, b"pos")
+        self._anim = QParallelAnimationGroup(self)
+        self._anim.addAnimation(self._fade)
+        self._anim.addAnimation(self._slide)
+        self._anim.finished.connect(self._on_anim_finished)
+
+    def _shape_rect(self):
+        return QRectF(self.rect()).adjusted(
+            SHADOW_MARGIN, SHADOW_MARGIN, -SHADOW_MARGIN, -SHADOW_MARGIN
+        )
+
+    def animate_show(self, position):
+        """Abre la tarjeta con fundido y descenso suave desde la barra."""
+        self._anim.stop()
+        self._closing = False
+        self._target_pos = QPoint(position)
+        self.move(self._target_pos + QPoint(0, 6))
+        self.setWindowOpacity(0.0)
+        super().show()
+        self.raise_()
+        # El grab del puntero permite detectar clics fuera de la tarjeta
+        # incluso sobre otras ventanas del escritorio.
+        self.grabMouse()
+        self._fade.setStartValue(0.0)
+        self._fade.setEndValue(1.0)
+        self._fade.setDuration(160)
+        self._fade.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._slide.setStartValue(self.pos())
+        self._slide.setEndValue(self._target_pos)
+        self._slide.setDuration(160)
+        self._slide.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._anim.start()
+
+    def close_card(self):
+        """Cierra con fundido y ascenso; si ya se está cerrando, no reanima."""
+        if not self.isVisible() or self._closing:
+            return
+        self._anim.stop()
+        self._closing = True
+        self._fade.setStartValue(self.windowOpacity())
+        self._fade.setEndValue(0.0)
+        self._fade.setDuration(130)
+        self._fade.setEasingCurve(QEasingCurve.Type.InCubic)
+        self._slide.setStartValue(self.pos())
+        self._slide.setEndValue(self._target_pos + QPoint(0, -4))
+        self._slide.setDuration(130)
+        self._slide.setEasingCurve(QEasingCurve.Type.InCubic)
+        self._anim.start()
+
+    def _on_anim_finished(self):
+        if self._closing:
+            self._closing = False
+            if self.mouseGrabber() == self:
+                self.releaseMouse()
+            super().hide()
+            self.setWindowOpacity(1.0)
+
+    def hideEvent(self, event):
+        if self.mouseGrabber() == self:
+            self.releaseMouse()
+        super().hideEvent(event)
+
+    def mousePressEvent(self, event):
+        pos = event.globalPosition().toPoint()
+        if not self.geometry().contains(pos):
+            self.close_card()
+            return
+        super().mousePressEvent(event)
+
+    def paintEvent(self, event):
+        # Acabado glass de los applets nativos: sombra suave, relleno
+        # traslúcido y borde con brillo, con esquinas antialiasing (sin
+        # máscara binaria que las deje escalonadas).
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+        painter.fillRect(self.rect(), Qt.GlobalColor.transparent)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+        shape_rect = self._shape_rect()
+        shape = glass_shape(shape_rect)
+        for offset in range(SHADOW_MARGIN, 0, -1):
+            expanded = glass_shape(
+                shape_rect.adjusted(-offset, -offset, offset, offset)
+            )
+            painter.fillPath(expanded.subtracted(shape), QColor(0, 0, 0, 7))
+        painter.fillPath(shape, QColor(*GLASS_FILL))
+        rim = shape.subtracted(
+            glass_shape(shape_rect.adjusted(0.75, 0.75, -0.75, -0.75))
+        )
+        gradient = QLinearGradient(shape_rect.topLeft(), shape_rect.bottomLeft())
+        for position, alpha in GLASS_RIM:
+            gradient.setColorAt(position, QColor(255, 255, 255, alpha))
+        painter.fillPath(rim, gradient)
+
+    def set_status(self, running, watchdog):
+        dot = THEME_GOOD if running else THEME_LOW
+        if getattr(self, "_dot_color", None) != dot:
+            self._dot_color = dot
+            self.status_dot.setStyleSheet(
+                f"QLabel#quotaStatusDot {{ background: {dot}; border-radius: 4px; }}"
+            )
+        self.server_label.setText(
+            f"Servidor {'en ejecución' if running else 'detenido'}"
+        )
+        self.watchdog_label.setText("Watchdog activo" if watchdog else "Watchdog parado")
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Escape:
+            self.close_card()
+            return
+        super().keyPressEvent(event)
+
+    def set_quotas(self, providers, exported_at=None):
+        self.providers = list(providers or [])
+        self.exported_at = exported_at
+        _clear_layout(self.body)
+        now = datetime.now(timezone.utc)
+        if not self.providers:
+            empty = QLabel(
+                "Sin datos de cuotas.\n"
+                "Instala/activa @slkiser/opencode-quota con exportFile."
+            )
+            empty.setObjectName("quotaMuted")
+            empty.setWordWrap(True)
+            self.body.addWidget(empty)
+        else:
+            for index, provider in enumerate(self.providers):
+                if index:
+                    divider = QFrame()
+                    divider.setObjectName("quotaGroupSeparator")
+                    self.body.addWidget(divider)
+                box = QVBoxLayout()
+                box.setSpacing(6)
+                title = QLabel(provider.get("title", ""))
+                title.setObjectName("quotaProvider")
+                box.addWidget(title)
+                for row in provider.get("rows", []):
+                    box.addLayout(self._row_layout(row, now))
+                if provider.get("error"):
+                    error = QLabel(provider["error"])
+                    error.setObjectName("quotaError")
+                    error.setWordWrap(True)
+                    box.addWidget(error)
+                self.body.addLayout(box)
+        self.adjustSize()
+
+    def _row_layout(self, row, now):
+        line = QHBoxLayout()
+        line.setSpacing(8)
+        label = QLabel(row.get("label", ""))
+        label.setObjectName("quotaLabel")
+        label.setFixedWidth(62)
+        line.addWidget(label)
+
+        remaining = max(0.0, min(100.0, float(row.get("remaining", 0))))
+        bar = BatteryBar(remaining)
+        line.addWidget(bar)
+
+        percent = QLabel(f"{remaining:.0f}%")
+        percent.setObjectName("quotaPercent")
+        percent.setFixedWidth(38)
+        percent.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        percent.setStyleSheet(
+            f"QLabel#quotaPercent {{ color: {QUOTA_COLORS[quota_level(remaining)]}; }}"
+        )
+        line.addWidget(percent)
+
+        reset = QLabel(format_countdown(row.get("reset_at"), now))
+        reset.setObjectName("quotaReset")
+        reset.setFixedWidth(58)
+        reset.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        line.addWidget(reset)
+        return line
+
+
+class OpenCodeTray(QObject):
+    QUOTA_REFRESH_MS = 30_000
+
+    def __init__(self, app):
+        super().__init__()
+        self.app = app
+        self.tray = QSystemTrayIcon()
+        self.menu = QMenu()
+        self.quota_providers = []
+        self.quota_exported_at = None
+        self.card = QuotaCard(on_refresh=self.refresh_quotas)
+
+        self.state_action = QAction("", self.menu)
+        self.state_action.setEnabled(False)
+        self.view_quota_action = QAction("Ver cuotas", self.menu)
+        self.view_quota_action.triggered.connect(self.show_quota_card)
+        self.refresh_quota_action = QAction("Actualizar cuotas", self.menu)
+        self.refresh_quota_action.triggered.connect(self.refresh_quotas)
+        self.stop_action = QAction("Parar OpenCode por completo…", self.menu)
+        self.stop_action.triggered.connect(self.stop_all)
+        self.start_action = QAction("Reanudar en segundo plano", self.menu)
+        self.start_action.triggered.connect(self.start_background)
+        quit_action = QAction("Salir del icono", self.menu)
+        quit_action.triggered.connect(app.quit)
+
+        self.menu.addAction(self.state_action)
+        self.menu.addSeparator()
+        self.menu.addAction(self.view_quota_action)
+        self.menu.addAction(self.refresh_quota_action)
+        self.menu.addSeparator()
+        self.menu.addAction(self.stop_action)
+        self.menu.addAction(self.start_action)
+        self.menu.addSeparator()
+        self.menu.addAction(quit_action)
+
+        self.icon_x = self._load_icon_x()
+        self._leave_due = None
+        app.installEventFilter(self)
+
+        self.tray.activated.connect(self.on_tray_activated)
+        self.tray.setContextMenu(self.menu)
+        self.tray.setToolTip("")
+        self.refresh_quotas()
+
+        self.timer = QTimer()
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start(2000)
+
+        self.quota_timer = QTimer()
+        self.quota_timer.timeout.connect(self.refresh_quotas)
+        self.quota_timer.start(self.QUOTA_REFRESH_MS)
+
+        # Hover sobre el icono abre la misma tarjeta que el clic.
+        self.hover_timer = QTimer()
+        self.hover_timer.timeout.connect(self._check_hover)
+        self.hover_timer.start(150)
+
+        self.tray.show()
+
+    @staticmethod
+    def _load_icon_x():
+        try:
+            with open(ICON_POS_FILE, encoding="utf-8") as fh:
+                value = json.load(fh).get("x")
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    return int(value)
+        except (OSError, ValueError):
+            pass
+        return None
+
+    @staticmethod
+    def _save_icon_x(x):
+        try:
+            with open(ICON_POS_FILE, "w", encoding="utf-8") as fh:
+                json.dump({"x": int(x)}, fh)
+        except OSError:
+            pass
+
+    def _panel_edge(self, screen):
+        full = screen.geometry()
+        avail = screen.availableGeometry()
+        gaps = {
+            "top": avail.top() - full.top(),
+            "bottom": full.bottom() - avail.bottom(),
+            "left": avail.left() - full.left(),
+            "right": full.right() - avail.right(),
+        }
+        return max(gaps, key=gaps.get), avail
+
+    def _over_icon(self, pos, edge, avail):
+        in_bar = (
+            edge == "top" and pos.y() <= avail.top() + 2
+            or edge == "bottom" and pos.y() >= avail.bottom() - 2
+            or edge == "left" and pos.x() <= avail.left() + 2
+            or edge == "right" and pos.x() >= avail.right() - 2
+        )
+        return (
+            self.icon_x is not None and in_bar
+            and abs(pos.x() - self.icon_x) <= 16
+            and (edge in ("top", "bottom") or abs(pos.y() - self.icon_x) <= 16)
+        )
+
+    def eventFilter(self, obj, event):
+        if (
+            event.type() == QEvent.Type.MouseButtonPress
+            and self.card.isVisible()
+            and not self.card._closing
+        ):
+            pos = event.globalPosition().toPoint()
+            screen = QApplication.screenAt(pos) or QApplication.primaryScreen()
+            on_icon = False
+            if screen is not None:
+                edge, avail = self._panel_edge(screen)
+                on_icon = self._over_icon(pos, edge, avail)
+            if not on_icon and not self.card.geometry().contains(pos):
+                self.card.close_card()
+        return False
+
+    def _check_hover(self):
+        cursor = QCursor.pos()
+        screen = QApplication.screenAt(cursor) or QApplication.primaryScreen()
+        if screen is None:
+            return
+        edge, avail = self._panel_edge(screen)
+        over_icon = self._over_icon(cursor, edge, avail)
+        over_card = self.card.isVisible() and self.card.geometry().contains(cursor)
+        if over_icon and not self.card.isVisible() and not self.card._closing:
+            self._leave_due = None
+            self.show_quota_card(self.icon_x)
+        elif not over_icon and not over_card and self.card.isVisible():
+            now = time.monotonic()
+            if self._leave_due is None:
+                self._leave_due = now + 0.25
+            elif now >= self._leave_due:
+                self._leave_due = None
+                self.card.close_card()
+        else:
+            self._leave_due = None
+
+    def on_tray_activated(self, reason):
+        if reason == QSystemTrayIcon.ActivationReason.Trigger:
+            cursor = QCursor.pos()
+            screen = QApplication.screenAt(cursor) or QApplication.primaryScreen()
+            if screen is not None:
+                edge, avail = self._panel_edge(screen)
+                if edge in ("top", "bottom"):
+                    in_bar = (
+                        cursor.y() <= avail.top() + 2
+                        if edge == "top" else cursor.y() >= avail.bottom() - 2
+                    )
+                    if in_bar:
+                        self.icon_x = cursor.x()
+                        self._save_icon_x(cursor.x())
+            if self.card.isVisible():
+                self.card.close_card()
+            else:
+                self.show_quota_card(self.icon_x)
+
+    def show_quota_card(self, anchor_x=None, *_args):
+        self.refresh_quotas()
+        QTimer.singleShot(0, lambda: self._show_quota_card(anchor_x))
+
+    def _show_quota_card(self, anchor_x=None):
+        self.card.adjustSize()
+        screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
+        if screen is None:
+            return
+        x, y = place_popup(
+            self.card.width(), self.card.height(), screen, anchor_x
+        )
+        self.card.animate_show(QPoint(x, y))
+
+    def refresh_quotas(self):
+        self.quota_providers, self.quota_exported_at = load_quota_export()
+        self.card.set_quotas(self.quota_providers, self.quota_exported_at)
+        self.refresh()
+
+    def refresh(self):
+        running = server_running()
+        watchdog = watchdog_active()
+        self.tray.setIcon(build_icon(running))
+        state = "en ejecución" if running else "detenido"
+        self.state_action.setText(
+            f"Servidor: {state} · watchdog: {'activo' if watchdog else 'parado'}"
+        )
+        self.card.set_status(running, watchdog)
+        self.tray.setToolTip("")
+        self.stop_action.setEnabled(running or watchdog)
+        self.start_action.setEnabled(not (running and watchdog))
+
+    def notify(self, text):
+        self.tray.showMessage(
+            "OpenCode", text, QSystemTrayIcon.MessageIcon.Information, 3000
+        )
+
+    def stop_all(self):
+        box = QMessageBox()
+        box.setWindowTitle("Parar OpenCode")
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setText("¿Parar OpenCode por completo?")
+        box.setInformativeText(
+            "Se detendrá el watchdog y el servidor en segundo plano, y se "
+            "cerrará la app de escritorio si está abierta."
+        )
+        box.setStandardButtons(
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        if box.exec() != QMessageBox.StandardButton.Yes:
+            return
+
+        run(["systemctl", "--user", "stop", WATCHDOG_UNIT])
+        for unit in desktop_app_units():
+            run(["systemctl", "--user", "stop", unit])
+        cli = find_cli()
+        if cli:
+            run([cli, "service", "stop"])
+        self.notify("Parado por completo.")
+        self.refresh()
+
+    def start_background(self):
+        cli = find_cli()
+        if cli:
+            run([cli, "service", "start"])
+        run(["systemctl", "--user", "start", WATCHDOG_UNIT])
+        self.notify("Servidor en segundo plano activo.")
+        self.refresh()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName("OpenCode Tray")
+    if not QSystemTrayIcon.isSystemTrayAvailable():
+        print("No hay bandeja del sistema disponible", file=sys.stderr)
+        return 1
+    app.setQuitOnLastWindowClosed(False)
+    tray = OpenCodeTray(app)  # noqa: F841 - debe seguir vivo durante exec()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

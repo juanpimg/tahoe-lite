@@ -35,6 +35,10 @@ Estable en lo esencial:
   redondeadas (radio 22); maximizadas y pantalla completa cuadradas.
 - **OSD y superficies Plasma**: el plugin de estilo respeta la máscara
   redondeada que PlasmaQuick registra; sin halo cuadrado en el OSD.
+- **Icono de bandeja de OpenCode**: `src/tray/opencode-tray` monitoriza el
+  servidor y muestra una tarjeta glass con las cuotas de suscripciones, con
+  el acabado y las animaciones de los applets nativos (ver
+  `src/tray/README.md`).
 
 Validación VM:
 

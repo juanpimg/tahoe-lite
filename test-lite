@@ -31,4 +31,5 @@ env LC_ALL=C LANG=C TMPDIR="$tmp" python3 -m pytest --basetemp="$tmp" \
     tests/test_spotlight_minimal.py \
     tests/test_glass_surfaces.py \
     tests/test_continuous_menu.py \
+    tests/test_opencode_tray.py \
     "${args[@]}"
