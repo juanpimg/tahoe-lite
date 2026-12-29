@@ -254,7 +254,7 @@ class ThemeRecipeTest(unittest.TestCase):
     def test_blur_region_follows_rounded_surface(self):
         rects = tray.blur_rects(328, 320, 1.25)
         self.assertEqual(len(rects) % 4, 0)
-        surface_w = round(328 * 1.25) - 2 * round(10 * 1.25)
+        surface_w = round(328 * 1.25) - 2 * (round(10 * 1.25) + 1)
         widths = [rects[i + 2] for i in range(0, len(rects), 4)]
         heights = [rects[i + 3] for i in range(0, len(rects), 4)]
         self.assertTrue(all(h == 1 for h in heights))
@@ -369,6 +369,10 @@ class WindowBehaviorTest(unittest.TestCase):
     def setUpClass(cls):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         cls.app = tray.QApplication.instance() or tray.QApplication([])
+
+    def test_card_is_excluded_from_theme_style(self):
+        # El estilo del tema desenfoca la ventana entera (esquinas rectas).
+        self.assertEqual(tray.QuotaCard().style().name(), "fusion")
 
     def test_card_is_a_frameless_popup(self):
         card = tray.QuotaCard(on_refresh=lambda: None)

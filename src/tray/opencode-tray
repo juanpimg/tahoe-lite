@@ -64,6 +64,7 @@ from PyQt6.QtWidgets import (
     QApplication,
     QMenu,
     QMessageBox,
+    QStyleFactory,
     QSystemTrayIcon,
     QWidget,
 )
@@ -232,11 +233,11 @@ def blur_rects(width, height, dpr=1.0):
     KWin on X11 solo acepta rectángulos en _KDE_NET_WM_BLUR_BEHIND_REGION;
     se aproxima la superficie redondeada con franjas de 1 px.
     """
-    x0 = round(SHADOW_MARGIN * dpr)
-    y0 = round(SHADOW_MARGIN * dpr)
+    # 1 px hacia dentro: el borde antialiasado tapa los escalones de la región.
+    x0 = y0 = round(SHADOW_MARGIN * dpr) + 1
     w = round(width * dpr) - 2 * x0
     h = round(height * dpr) - 2 * y0
-    r = GLASS_RADIUS * dpr
+    r = GLASS_RADIUS * dpr - 1
     rects = []
     for row in range(h):
         dy = r - min(row, h - 1 - row)
@@ -616,6 +617,11 @@ class QuotaCard(QWidget):
 
     def __init__(self, on_refresh=None, on_outside_press=None):
         super().__init__()
+        # El estilo del tema (Kvantum/MacTahoe) pide blur para toda la ventana
+        # y pisa la región redondeada: dejaba esquinas rectas. La tarjeta se
+        # pinta entera a mano, así que se excluye de él antes del polish.
+        self._style = QStyleFactory.create("Fusion")
+        self.setStyle(self._style)
         self.on_refresh = on_refresh
         self.on_outside_press = on_outside_press
         self.providers = []
@@ -626,7 +632,6 @@ class QuotaCard(QWidget):
         self._rim = 1.0
         self._target_pos = QPoint()
         self._closing = False
-        self._blur_region = None
         self.setWindowTitle("Cuotas")
         self.setWindowFlags(
             Qt.WindowType.Popup
