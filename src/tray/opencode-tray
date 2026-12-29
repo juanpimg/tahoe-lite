@@ -20,7 +20,6 @@ import time
 from ctypes import (
     CDLL,
     POINTER,
-    c_bool,
     c_char_p,
     c_int,
     c_ulong,
@@ -28,7 +27,6 @@ from ctypes import (
     c_void_p,
     byref,
 )
-from functools import cache
 from datetime import datetime, timezone
 
 # En Wayland un popup sin ventana padre no se mapea ni se puede posicionar.
@@ -36,22 +34,21 @@ from datetime import datetime, timezone
 if os.environ.get("DISPLAY"):
     os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
 
-from PyQt6 import sip
 from PyQt6.QtCore import (
     QEasingCurve,
     QEvent,
-    QLibraryInfo,
     QObject,
     QParallelAnimationGroup,
     QPoint,
     QPointF,
-    QPropertyAnimation,
     QRectF,
     Qt,
     QTimer,
+    QVariantAnimation,
 )
 from PyQt6.QtGui import (
     QAction,
+    QBrush,
     QColor,
     QCursor,
     QFont,
@@ -60,20 +57,14 @@ from PyQt6.QtGui import (
     QLinearGradient,
     QPainter,
     QPainterPath,
+    QPen,
     QPixmap,
-    QRegion,
 )
-from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (
     QApplication,
-    QFrame,
-    QHBoxLayout,
-    QLabel,
     QMenu,
     QMessageBox,
-    QPushButton,
     QSystemTrayIcon,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -150,64 +141,127 @@ def desktop_app_units():
     return units
 
 
-SHADOW_MARGIN = 12
-# Acabado de los applets nativos (NotificationSurface / menu_style.cpp):
-# radio 20, tinte oscuro translúcido sobre el blur de KWin, borde con brillo
-# y sombra suave, sin máscara binaria de X11 (esquinas escalonadas).
-GLASS_FILL = (28, 28, 30, 172)
-GLASS_RIM = ((0.0, 96), (0.55, 52), (1.0, 72))
-GLASS_RADIUS = 20.0
+# Receta visual copiada de los applets nativos de Tahoe Lite:
+# StatusMenuPopup.qml, NotificationSurface.qml, ControlTile.qml, GlassRim.qml,
+# LevelBar.qml, ControlStyle.js y la animación de main.qml.
+SHADOW_MARGIN = 10
+GLASS_RADIUS = 16.0
+GLASS_FILL = (0, 0, 0, 122)  # ControlTile darkFallback 0.48 sobre blur de KWin
+RIM_WIDTH = 0.75  # ControlTile.rimWidth
+RIM_KEYLINE = (0, 0, 0, 92)  # GlassRim: rgba(0, 0, 0, 0.36)
+RIM_STOPS = (
+    (0.00, (255, 255, 255, 199)),
+    (0.45, (255, 255, 255, 20)),
+    (0.72, (0, 0, 0, 31)),
+    (1.00, (255, 255, 255, 143)),
+)
+CARD_WIDTH = 328  # StatusMenuPopup.implicitWidth
+PAD_X = 14  # NotificationSurface left/right padding
+PAD_Y = 12  # NotificationSurface top/bottom padding
+ROW_HEIGHT = 19
+OPEN_DURATION_MS = 440  # Kirigami.Units.longDuration(400) * 1.1
+CLOSE_DURATION_MS = 240  # Kirigami.Units.longDuration(400) * 0.6
+THEME_FONT = "SF Pro Text"
+THEME_BODY = 13  # ControlStyle.body
+THEME_CAPTION = 11  # ControlStyle.caption
+THEME_TITLE = 12  # ControlStyle.tileTitle
+THEME_GOOD = "#34c759"  # LevelBar / ControlStyle.levelColor
+THEME_WARNING = "#ff9500"
+THEME_LOW = "#ff3b30"
+QUOTA_COLORS = {"good": THEME_GOOD, "warning": THEME_WARNING, "low": THEME_LOW}
+TEXT_PRIMARY = QColor(255, 255, 255)
+TEXT_SECONDARY = QColor(255, 255, 255, 166)  # StatusMenuRow detail opacity 0.65
+DIVIDER = QColor(255, 255, 255, 36)  # StatusMenuDivider opacity 0.14
+TRACK = QColor(255, 255, 255, 51)  # LevelBar track: ink 0.2
 
 
 def glass_shape(rect):
-    """Contorno superelíptico del estilo glass de los menús de Tahoe Lite."""
+    """Contorno de los applets: rectángulo redondeado (GlassRim/ControlGlass)."""
     rect = QRectF(rect)
     radius = min(GLASS_RADIUS, min(rect.width(), rect.height()) / 2)
     path = QPainterPath()
-    for corner in range(4):
-        cx = rect.right() - radius if corner in (0, 1) else rect.left() + radius
-        cy = rect.top() + radius if corner in (0, 3) else rect.bottom() - radius
-        for i in range(65):
-            angle = (-90 + corner * 90 + i * 90.0 / 64) * math.pi / 180
-            px = math.copysign(abs(math.cos(angle)) ** (2.0 / 3.1), math.cos(angle))
-            py = math.copysign(abs(math.sin(angle)) ** (2.0 / 3.1), math.sin(angle))
-            point = QPointF(cx + radius * px, cy + radius * py)
-            if corner == 0 and i == 0:
-                path.moveTo(point)
-            else:
-                path.lineTo(point)
-    path.closeSubpath()
+    path.addRoundedRect(rect, radius, radius)
     return path
 
 
-@cache
-def _window_effects():
-    platform = QGuiApplication.platformName()
-    if platform != "xcb" and not platform.startswith("wayland"):
-        return None
-    if "/PyQt6/Qt6/" in QLibraryInfo.path(QLibraryInfo.LibraryPath.LibrariesPath) + "/":
-        return None
-    try:
-        library = CDLL("libKF6WindowSystem.so.6")
-        available = library._ZN14KWindowEffects17isEffectAvailableENS_6EffectE
-        available.argtypes = [c_int]
-        available.restype = c_bool
-        blur = library._ZN14KWindowEffects16enableBlurBehindEP7QWindowbRK7QRegion
-        blur.argtypes = [c_void_p, c_bool, c_void_p]
-        blur.restype = None
-    except (OSError, AttributeError):
-        return None
-    return library, available, blur
+def quota_level(remaining):
+    """Color de LevelBar: rojo <=10 %, naranja <=20 %, verde el resto."""
+    if remaining <= 10:
+        return "low"
+    if remaining <= 20:
+        return "warning"
+    return "good"
 
 
-def set_window_blur(window, region):
-    effects = _window_effects()
-    if effects is None or window is None:
+_X11 = None
+_X11_DISPLAY = None
+
+
+def _x11():
+    global _X11, _X11_DISPLAY
+    if _X11 is None:
+        try:
+            x11 = CDLL("libX11.so.6")
+            x11.XOpenDisplay.restype = c_void_p
+            x11.XOpenDisplay.argtypes = [c_char_p]
+            x11.XDefaultRootWindow.restype = c_ulong
+            x11.XDefaultRootWindow.argtypes = [c_void_p]
+            x11.XInternAtom.restype = c_ulong
+            x11.XInternAtom.argtypes = [c_void_p, c_char_p, c_int]
+            x11.XChangeProperty.restype = c_int
+            x11.XChangeProperty.argtypes = [
+                c_void_p, c_ulong, c_ulong, c_ulong, c_int, c_int,
+                c_void_p, c_int,
+            ]
+            x11.XFlush.argtypes = [c_void_p]
+            display = x11.XOpenDisplay(None)
+            if not display:
+                _X11 = False
+                return None
+            _X11_DISPLAY = display
+            _X11 = x11
+        except (OSError, AttributeError):
+            _X11 = False
+            return None
+    return _X11 or None
+
+
+def blur_rects(width, height, dpr=1.0):
+    """Rectángulos (x, y, w, h) en píxeles físicos para la región de blur.
+
+    KWin on X11 solo acepta rectángulos en _KDE_NET_WM_BLUR_BEHIND_REGION;
+    se aproxima la superficie redondeada con franjas de 1 px.
+    """
+    x0 = round(SHADOW_MARGIN * dpr)
+    y0 = round(SHADOW_MARGIN * dpr)
+    w = round(width * dpr) - 2 * x0
+    h = round(height * dpr) - 2 * y0
+    r = GLASS_RADIUS * dpr
+    rects = []
+    for row in range(h):
+        dy = r - min(row, h - 1 - row)
+        dx = r - math.sqrt(max(0.0, r * r - dy * dy)) if dy > 0 else 0.0
+        x1 = x0 + int(round(dx))
+        x2 = x0 + w - int(round(dx))
+        if x2 > x1:
+            rects.extend((x1, y0 + row, x2 - x1, 1))
+    return rects
+
+
+def set_blur_region(window, width, height, dpr=1.0):
+    x11 = _x11()
+    if x11 is None or window is None:
         return False
-    _, available, blur = effects
-    enabled = not region.isEmpty()
-    blur(sip.unwrapinstance(window), enabled, sip.unwrapinstance(region))
-    return enabled and available(7)  # KWindowEffects::BlurBehind
+    rects = blur_rects(width, height, dpr)
+    if not rects:
+        return False
+    atom = x11.XInternAtom(_X11_DISPLAY, b"_KDE_NET_WM_BLUR_BEHIND_REGION", 0)
+    data = (c_ulong * len(rects))(*rects)
+    x11.XChangeProperty(
+        _X11_DISPLAY, int(window.winId()), atom, 6, 32, 0, data, len(rects)
+    )
+    x11.XFlush(_X11_DISPLAY)
+    return True
 
 
 class OutsideClickWatcher:
@@ -264,16 +318,6 @@ QUOTA_LABEL_WORDS = {
     "Daily": "Día",
 }
 # Paleta semántica del tema oscuro de Tahoe Lite (SF Pro + tokens de Apple).
-THEME_TEXT = "#f5f5f7"
-THEME_TEXT_SECONDARY = "#c7c7cc"
-THEME_TEXT_MUTED = "#98989d"
-THEME_SEPARATOR = "rgba(255, 255, 255, 28)"
-THEME_TRACK = "rgba(255, 255, 255, 42)"
-THEME_GOOD = "#30d158"
-THEME_WARNING = "#ff9f0a"
-THEME_LOW = "#ff453a"
-QUOTA_COLORS = {"good": THEME_GOOD, "warning": THEME_WARNING, "low": THEME_LOW}
-THEME_FONT = "SF Pro Text"
 
 
 def quota_export_path():
@@ -413,15 +457,6 @@ def format_countdown(reset_at, now=None):
     return f"{days}d {rem_hours}h" if rem_hours else f"{days}d"
 
 
-def quota_level(remaining):
-    """Color semántico según el porcentaje de cuota restante."""
-    if remaining <= 10:
-        return "low"
-    if remaining <= 30:
-        return "warning"
-    return "good"
-
-
 def place_popup(width, height, screen, anchor_x=None):
     """Ancla la tarjeta justo debajo del icono, o a la bandeja derecha.
 
@@ -549,77 +584,49 @@ def build_icon(running):
     return icon
 
 
-def _clear_layout(layout):
-    while layout.count():
-        item = layout.takeAt(0)
-        widget = item.widget()
-        if widget is not None:
-            widget.deleteLater()
-        elif item.layout() is not None:
-            _clear_layout(item.layout())
-
-
-class BatteryBar(QWidget):
-    """Píldora de cuota restante con el estilo de los controles del tema."""
-
-    def __init__(self, remaining=100.0):
-        super().__init__()
-        self._remaining = max(0.0, min(100.0, float(remaining)))
-        self.setFixedSize(138, 7)
-
-    def value(self):
-        return self._remaining
-
-    def setValue(self, remaining):
-        remaining = max(0.0, min(100.0, float(remaining)))
-        if remaining != self._remaining:
-            self._remaining = remaining
-            self.update()
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        rect = QRectF(self.rect())
-        radius = rect.height() / 2
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(255, 255, 255, 42))
-        painter.drawRoundedRect(rect, radius, radius)
-        if self._remaining <= 0:
-            return
-        width = max(rect.height(), rect.width() * self._remaining / 100.0)
-        width = min(width, rect.width())
-        fill = QRectF(rect.left(), rect.top(), width, rect.height())
-        painter.setBrush(QColor(QUOTA_COLORS[quota_level(self._remaining)]))
-        painter.drawRoundedRect(fill, radius, radius)
-        # Brillo superior sutil, como los controles nativos del tema.
-        highlight = QRectF(fill.left(), fill.top(), fill.width(), fill.height() / 2)
-        painter.setBrush(QColor(255, 255, 255, 48))
-        painter.drawRoundedRect(highlight, radius / 2, radius / 2)
+def quota_rows(providers, now=None):
+    """Modelo de filas para pintar y testear sin depender de widgets."""
+    now = now or datetime.now(timezone.utc)
+    result = []
+    for provider in providers:
+        rows = []
+        for row in provider.get("rows", []):
+            remaining = max(0.0, min(100.0, float(row.get("remaining", 0))))
+            rows.append(
+                {
+                    "label": str(row.get("label", "")),
+                    "remaining": remaining,
+                    "percent": f"{remaining:.0f}%",
+                    "level": quota_level(remaining),
+                    "countdown": format_countdown(row.get("reset_at"), now),
+                }
+            )
+        result.append(
+            {
+                "title": str(provider.get("title", "")),
+                "rows": rows,
+                "error": provider.get("error"),
+            }
+        )
+    return result
 
 
 class QuotaCard(QWidget):
-    """Tarjeta flotante con el uso de cuota de cada suscripción."""
+    """Tarjeta glass de los applets (StatusMenuPopup/NotificationSurface)."""
 
-    STYLE = f"""
-    QFrame#quotaCard {{ background: transparent; border: none; }}
-    QLabel {{ font-family: "{THEME_FONT}", "Inter", sans-serif; }}
-    QLabel#quotaStatus {{ color: {THEME_TEXT}; font-size: 12px; font-weight: 500; }}
-    QLabel#quotaProvider {{ color: {THEME_TEXT}; font-size: 12px; font-weight: 600; }}
-    QLabel#quotaLabel {{ color: {THEME_TEXT_SECONDARY}; font-size: 11px; }}
-    QLabel#quotaPercent {{ font-size: 11px; font-weight: 500; }}
-    QLabel#quotaReset {{ color: {THEME_TEXT_MUTED}; font-size: 11px; }}
-    QLabel#quotaMuted {{ color: {THEME_TEXT_MUTED}; font-size: 11px; }}
-    QLabel#quotaError {{ color: {THEME_LOW}; font-size: 11px; }}
-    QFrame#quotaSeparator, QFrame#quotaGroupSeparator {{
-        background: {THEME_SEPARATOR}; border: none; min-height: 1px; max-height: 1px;
-    }}
-    """
-
-    def __init__(self, on_refresh=None):
+    def __init__(self, on_refresh=None, on_outside_press=None):
         super().__init__()
         self.on_refresh = on_refresh
+        self.on_outside_press = on_outside_press
         self.providers = []
         self.exported_at = None
+        self.running = True
+        self.watchdog = True
+        self._scale = 1.0
+        self._rim = 1.0
+        self._target_pos = QPoint()
+        self._closing = False
+        self._blur_region = None
         self.setWindowTitle("Cuotas")
         self.setWindowFlags(
             Qt.WindowType.Popup
@@ -627,114 +634,123 @@ class QuotaCard(QWidget):
             | Qt.WindowType.NoDropShadowWindowHint
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.setFont(QFont(THEME_FONT, 11))
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(
-            SHADOW_MARGIN, SHADOW_MARGIN, SHADOW_MARGIN, SHADOW_MARGIN
-        )
-        self.frame = QFrame(self)
-        self.frame.setObjectName("quotaCard")
-        self.setStyleSheet(self.STYLE)
-        outer.addWidget(self.frame)
-        layout = QVBoxLayout(self.frame)
-        layout.setContentsMargins(16, 12, 16, 14)
-        layout.setSpacing(9)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
+        self.setFont(self._font(THEME_BODY))
+        self.setFixedWidth(CARD_WIDTH)
+        self._update_height()
 
-        header = QHBoxLayout()
-        header.setSpacing(7)
-        self.status_dot = QLabel()
-        self.status_dot.setObjectName("quotaStatusDot")
-        self.status_dot.setFixedSize(8, 8)
-        self.server_label = QLabel("Servidor —")
-        self.server_label.setObjectName("quotaStatus")
-        self.watchdog_label = QLabel("Watchdog —")
-        self.watchdog_label.setObjectName("quotaMuted")
-        header.addWidget(self.status_dot, 0, Qt.AlignmentFlag.AlignVCenter)
-        header.addWidget(self.server_label, 0, Qt.AlignmentFlag.AlignVCenter)
-        header.addStretch(1)
-        header.addWidget(self.watchdog_label, 0, Qt.AlignmentFlag.AlignVCenter)
-        layout.addLayout(header)
-
-        separator = QFrame()
-        separator.setObjectName("quotaSeparator")
-        layout.addWidget(separator)
-
-        self.body = QVBoxLayout()
-        self.body.setSpacing(10)
-        layout.addLayout(self.body)
-        self.setFixedWidth(372)
-
-        # Animación de entrada/salida al estilo de los popups nativos:
-        # fundido + desplazamiento vertical suave.
-        self._target_pos = QPoint()
-        self._closing = False
-        self._fade = QPropertyAnimation(self, b"windowOpacity")
-        self._slide = QPropertyAnimation(self, b"pos")
+        # Animación nativa de main.qml: zoom 1.08 -> 1 (OutCubic) y barrido del
+        # borde; el cierre acelera 1 -> 1.08 (InCubic) en 0.6x el tiempo.
+        self._scale_anim = QVariantAnimation(self)
+        self._rim_anim = QVariantAnimation(self)
+        self._scale_anim.valueChanged.connect(self._set_scale)
+        self._rim_anim.valueChanged.connect(self._set_rim)
         self._anim = QParallelAnimationGroup(self)
-        self._anim.addAnimation(self._fade)
-        self._anim.addAnimation(self._slide)
+        self._anim.addAnimation(self._scale_anim)
+        self._anim.addAnimation(self._rim_anim)
         self._anim.finished.connect(self._on_anim_finished)
+        self._blur_timer = QTimer(self)
+        self._blur_timer.setSingleShot(True)
+        self._blur_timer.timeout.connect(self._apply_blur)
+
+    @staticmethod
+    def _font(size, weight=QFont.Weight.Normal):
+        font = QFont(THEME_FONT)
+        font.setPixelSize(size)
+        font.setWeight(weight)
+        return font
 
     def _shape_rect(self):
         return QRectF(self.rect()).adjusted(
             SHADOW_MARGIN, SHADOW_MARGIN, -SHADOW_MARGIN, -SHADOW_MARGIN
         )
 
+    def _content_height(self):
+        height = PAD_Y + 22 + 5 + 1 + 8
+        model = quota_rows(self.providers)
+        if not model:
+            return height + 34 + PAD_Y
+        for index, provider in enumerate(model):
+            if index:
+                height += 8 + 1 + 8
+            height += 18 + len(provider["rows"]) * ROW_HEIGHT
+            if provider["error"]:
+                height += 16
+        return height + PAD_Y
+
+    def _update_height(self):
+        height = self._content_height() + 2 * SHADOW_MARGIN
+        if self.height() != height:
+            self.setFixedHeight(height)
+        self.update()
+
     def _apply_blur(self):
-        window = self.windowHandle()
-        if window is None:
+        if QGuiApplication.platformName() != "xcb":
             return
-        # KWin conserva un puntero a la región; debe vivir tanto como la ventana.
-        self._blur_region = QRegion(
-            glass_shape(self._shape_rect()).toFillPolygon().toPolygon()
+        window = self.windowHandle()
+        if window is None or int(window.winId()) <= 1:
+            return
+        set_blur_region(
+            window, self.width(), self.height(), self.devicePixelRatioF() or 1.0
         )
-        set_window_blur(window, self._blur_region)
 
     def showEvent(self, event):
         super().showEvent(event)
-        QTimer.singleShot(0, self._apply_blur)
+        # KWin necesita la ventana ya mapeada para aceptar la región de blur.
+        self._blur_timer.start(50)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.isVisible():
+            self._blur_timer.start(50)
 
     def hideEvent(self, event):
         if self.mouseGrabber() == self:
             self.releaseMouse()
         super().hideEvent(event)
 
+    def _set_scale(self, value):
+        self._scale = float(value)
+        self.update()
+
+    def _set_rim(self, value):
+        self._rim = float(value)
+        self.update()
+
     def animate_show(self, position):
-        """Abre la tarjeta con fundido y descenso suave desde la barra."""
+        """Abre con el zoom y el barrido de borde de los applets nativos."""
         self._anim.stop()
         self._closing = False
         self._target_pos = QPoint(position)
-        self.move(self._target_pos + QPoint(0, 6))
-        self.setWindowOpacity(0.0)
+        self.move(self._target_pos)
+        self._scale = 1.08
+        self._rim = 0.0
         super().show()
         self.raise_()
-        # El grab del puntero permite detectar clics fuera de la tarjeta
-        # incluso sobre otras ventanas del escritorio.
         self.grabMouse()
-        self._fade.setStartValue(0.0)
-        self._fade.setEndValue(1.0)
-        self._fade.setDuration(160)
-        self._fade.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self._slide.setStartValue(self.pos())
-        self._slide.setEndValue(self._target_pos)
-        self._slide.setDuration(160)
-        self._slide.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._scale_anim.setStartValue(1.08)
+        self._scale_anim.setEndValue(1.0)
+        self._scale_anim.setDuration(OPEN_DURATION_MS)
+        self._scale_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._rim_anim.setStartValue(0.0)
+        self._rim_anim.setEndValue(1.0)
+        self._rim_anim.setDuration(OPEN_DURATION_MS)
+        self._rim_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._anim.start()
 
     def close_card(self):
-        """Cierra con fundido y ascenso; si ya se está cerrando, no reanima."""
+        """Cierra con el zoom inverso de los applets (más rápido que abrir)."""
         if not self.isVisible() or self._closing:
             return
         self._anim.stop()
         self._closing = True
-        self._fade.setStartValue(self.windowOpacity())
-        self._fade.setEndValue(0.0)
-        self._fade.setDuration(130)
-        self._fade.setEasingCurve(QEasingCurve.Type.InCubic)
-        self._slide.setStartValue(self.pos())
-        self._slide.setEndValue(self._target_pos + QPoint(0, -4))
-        self._slide.setDuration(130)
-        self._slide.setEasingCurve(QEasingCurve.Type.InCubic)
+        self._scale_anim.setStartValue(self._scale)
+        self._scale_anim.setEndValue(1.08)
+        self._scale_anim.setDuration(CLOSE_DURATION_MS)
+        self._scale_anim.setEasingCurve(QEasingCurve.Type.InCubic)
+        self._rim_anim.setStartValue(self._rim)
+        self._rim_anim.setEndValue(self._rim)
+        self._rim_anim.setDuration(CLOSE_DURATION_MS)
         self._anim.start()
 
     def _on_anim_finished(self):
@@ -743,51 +759,8 @@ class QuotaCard(QWidget):
             if self.mouseGrabber() == self:
                 self.releaseMouse()
             super().hide()
-            self.setWindowOpacity(1.0)
-
-    def mousePressEvent(self, event):
-        pos = event.globalPosition().toPoint()
-        if not self.geometry().contains(pos):
-            self.close_card()
-            return
-        super().mousePressEvent(event)
-
-    def paintEvent(self, event):
-        # Acabado glass de los applets nativos: sombra suave, relleno
-        # traslúcido y borde con brillo, con esquinas antialiasing (sin
-        # máscara binaria que las deje escalonadas).
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
-        painter.fillRect(self.rect(), Qt.GlobalColor.transparent)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
-        shape_rect = self._shape_rect()
-        shape = glass_shape(shape_rect)
-        for offset in range(SHADOW_MARGIN, 0, -1):
-            expanded = glass_shape(
-                shape_rect.adjusted(-offset, -offset, offset, offset)
-            )
-            painter.fillPath(expanded.subtracted(shape), QColor(0, 0, 0, 7))
-        painter.fillPath(shape, QColor(*GLASS_FILL))
-        rim = shape.subtracted(
-            glass_shape(shape_rect.adjusted(0.75, 0.75, -0.75, -0.75))
-        )
-        gradient = QLinearGradient(shape_rect.topLeft(), shape_rect.bottomLeft())
-        for position, alpha in GLASS_RIM:
-            gradient.setColorAt(position, QColor(255, 255, 255, alpha))
-        painter.fillPath(rim, gradient)
-
-    def set_status(self, running, watchdog):
-        dot = THEME_GOOD if running else THEME_LOW
-        if getattr(self, "_dot_color", None) != dot:
-            self._dot_color = dot
-            self.status_dot.setStyleSheet(
-                f"QLabel#quotaStatusDot {{ background: {dot}; border-radius: 4px; }}"
-            )
-        self.server_label.setText(
-            f"Servidor {'en ejecución' if running else 'detenido'}"
-        )
-        self.watchdog_label.setText("Watchdog activo" if watchdog else "Watchdog parado")
+            self._scale = 1.0
+            self._rim = 1.0
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape:
@@ -795,67 +768,243 @@ class QuotaCard(QWidget):
             return
         super().keyPressEvent(event)
 
+    def mousePressEvent(self, event):
+        pos = event.globalPosition().toPoint()
+        if not self.geometry().contains(pos):
+            if self.on_outside_press is not None:
+                self.on_outside_press(pos)
+            else:
+                self.close_card()
+            return
+        super().mousePressEvent(event)
+
+    def set_status(self, running, watchdog):
+        self.running = bool(running)
+        self.watchdog = bool(watchdog)
+        self._update_height()
+
     def set_quotas(self, providers, exported_at=None):
         self.providers = list(providers or [])
         self.exported_at = exported_at
-        _clear_layout(self.body)
-        now = datetime.now(timezone.utc)
-        if not self.providers:
-            empty = QLabel(
-                "Sin datos de cuotas.\n"
-                "Instala/activa @slkiser/opencode-quota con exportFile."
+        self._update_height()
+
+    def _render_rim(self, surface):
+        """GlassRim.qml sobre una capa propia (destination-out no toca el glass)."""
+        dpr = self.devicePixelRatioF() or 1.0
+        layer = QPixmap(int(self.width() * dpr), int(self.height() * dpr))
+        layer.setDevicePixelRatio(dpr)
+        layer.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(layer)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        w, h = surface.width(), surface.height()
+        inset = RIM_WIDTH / 2.0
+        radius = max(0.0, min(GLASS_RADIUS - inset, w / 2, h / 2))
+        path = glass_shape(surface.adjusted(inset, inset, -inset, -inset))
+        if self._rim < 1.0:
+            if self._rim <= 0.0:
+                painter.end()
+                return layer
+            phase = math.pi * self._rim
+            angle = math.atan2(h * math.sin(phase), w * math.cos(phase))
+            cx, cy = surface.center().x(), surface.center().y()
+            span = max(w, h) * 1.5
+            clip = QPainterPath()
+            for side in (0.0, math.pi):
+                wedge = QPainterPath()
+                wedge.moveTo(cx, cy)
+                wedge.arcTo(
+                    QRectF(cx - span, cy - span, span * 2, span * 2),
+                    -math.degrees(side),
+                    -math.degrees(angle),
+                )
+                wedge.closeSubpath()
+                clip = clip.united(wedge)
+            painter.setClipPath(clip, Qt.ClipOperation.IntersectClip)
+        # Keyline y gradiente del borde
+        pen = QPen(QColor(*RIM_KEYLINE))
+        pen.setWidthF(RIM_WIDTH)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(path)
+        edge = QLinearGradient(surface.topLeft(), QPointF(surface.left() + w * 0.3, surface.bottom()))
+        for stop, color in RIM_STOPS:
+            edge.setColorAt(stop, QColor(*color))
+        pen.setBrush(QBrush(edge))
+        pen.setWidthF(RIM_WIDTH)
+        painter.setPen(pen)
+        painter.drawPath(path)
+        # Brillos horizontales superior/inferior (panelHighlight)
+        reach = max(1.0, min(h / 2.0, radius * 0.72))
+        stop = min(0.5, reach / h)
+        ends = QLinearGradient(surface.topLeft(), surface.bottomLeft())
+        ends.setColorAt(0.0, QColor(255, 255, 255, 255))
+        ends.setColorAt(stop, QColor(255, 255, 255, 0))
+        ends.setColorAt(1.0 - stop, QColor(255, 255, 255, 0))
+        ends.setColorAt(1.0, QColor(255, 255, 255, 255))
+        painter.save()
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
+        painter.fillRect(surface, ends)
+        painter.restore()
+        highlight_pen = QPen(QBrush(ends), RIM_WIDTH)
+        painter.setOpacity(0.74)
+        painter.setPen(highlight_pen)
+        painter.drawPath(path)
+        painter.setOpacity(1.0)
+        painter.save()
+        painter.setClipPath(path)
+        for extra, alpha in ((4.0, 0.09), (1.8, 0.15)):
+            painter.setOpacity(alpha)
+            painter.setPen(QPen(QBrush(ends), RIM_WIDTH + extra))
+            painter.drawPath(path)
+        painter.restore()
+        painter.end()
+        return layer
+
+    def _paint_divider(self, painter, x, y, width):
+        painter.fillRect(QRectF(x + 6, y, max(0.0, width - 12), 1), DIVIDER)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+        painter.fillRect(self.rect(), Qt.GlobalColor.transparent)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+
+        cx, cy = self.width() / 2.0, self.height() / 2.0
+        painter.translate(cx, cy)
+        painter.scale(self._scale, self._scale)
+        painter.translate(-cx, -cy)
+
+        surface = self._shape_rect()
+        shape = glass_shape(surface)
+        for offset in range(SHADOW_MARGIN, 0, -1):
+            expanded_rect = surface.adjusted(-offset, -offset, offset, offset)
+            radius = min(
+                GLASS_RADIUS + offset,
+                min(expanded_rect.width(), expanded_rect.height()) / 2,
             )
-            empty.setObjectName("quotaMuted")
-            empty.setWordWrap(True)
-            self.body.addWidget(empty)
-        else:
-            for index, provider in enumerate(self.providers):
-                if index:
-                    divider = QFrame()
-                    divider.setObjectName("quotaGroupSeparator")
-                    self.body.addWidget(divider)
-                box = QVBoxLayout()
-                box.setSpacing(6)
-                title = QLabel(provider.get("title", ""))
-                title.setObjectName("quotaProvider")
-                box.addWidget(title)
-                for row in provider.get("rows", []):
-                    box.addLayout(self._row_layout(row, now))
-                if provider.get("error"):
-                    error = QLabel(provider["error"])
-                    error.setObjectName("quotaError")
-                    error.setWordWrap(True)
-                    box.addWidget(error)
-                self.body.addLayout(box)
-        self.adjustSize()
+            expanded = QPainterPath()
+            expanded.addRoundedRect(expanded_rect, radius, radius)
+            painter.fillPath(expanded.subtracted(shape), QColor(0, 0, 0, 8))
+        painter.fillPath(shape, QColor(*GLASS_FILL))
+        painter.drawPixmap(0, 0, self._render_rim(surface))
+        self._paint_content(painter, surface)
+        painter.end()
 
-    def _row_layout(self, row, now):
-        line = QHBoxLayout()
-        line.setSpacing(8)
-        label = QLabel(row.get("label", ""))
-        label.setObjectName("quotaLabel")
-        label.setFixedWidth(62)
-        line.addWidget(label)
+    def _paint_content(self, painter, surface):
+        x = surface.left() + PAD_X
+        width = surface.width() - 2 * PAD_X
+        y = surface.top() + PAD_Y
 
-        remaining = max(0.0, min(100.0, float(row.get("remaining", 0))))
-        bar = BatteryBar(remaining)
-        line.addWidget(bar)
+        body = self._font(THEME_BODY)
+        caption = self._font(THEME_CAPTION)
+        title_font = self._font(THEME_TITLE, QFont.Weight.DemiBold)
 
-        percent = QLabel(f"{remaining:.0f}%")
-        percent.setObjectName("quotaPercent")
-        percent.setFixedWidth(38)
-        percent.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        percent.setStyleSheet(
-            f"QLabel#quotaPercent {{ color: {QUOTA_COLORS[quota_level(remaining)]}; }}"
+        # Cabecera: punto de estado + servidor + watchdog
+        color = QColor(THEME_GOOD if self.running else THEME_LOW)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(color)
+        painter.drawEllipse(QRectF(x, y + 7, 8, 8))
+        painter.setFont(body)
+        painter.setPen(TEXT_PRIMARY)
+        painter.drawText(
+            QRectF(x + 15, y, width - 15, 22),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            "Servidor en ejecución" if self.running else "Servidor detenido",
         )
-        line.addWidget(percent)
+        painter.setFont(caption)
+        painter.setPen(TEXT_SECONDARY)
+        painter.drawText(
+            QRectF(x, y, width, 22),
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            "Watchdog activo" if self.watchdog else "Watchdog parado",
+        )
+        y += 22 + 5
+        self._paint_divider(painter, x, y, width)
+        y += 1 + 8
 
-        reset = QLabel(format_countdown(row.get("reset_at"), now))
-        reset.setObjectName("quotaReset")
-        reset.setFixedWidth(58)
-        reset.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        line.addWidget(reset)
-        return line
+        model = quota_rows(self.providers, datetime.now(timezone.utc))
+        if not model:
+            painter.setFont(caption)
+            painter.setPen(TEXT_SECONDARY)
+            painter.drawText(
+                QRectF(x, y, width, 34),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
+                | Qt.TextFlag.TextWordWrap,
+                "Sin datos de cuotas.\n"
+                "Instala/activa @slkiser/opencode-quota con exportFile.",
+            )
+            return
+
+        for index, provider in enumerate(model):
+            if index:
+                y += 8
+                self._paint_divider(painter, x, y, width)
+                y += 1 + 8
+            painter.setFont(title_font)
+            painter.setPen(TEXT_PRIMARY)
+            painter.drawText(
+                QRectF(x, y, width, 18),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                provider["title"],
+            )
+            y += 18
+            for row in provider["rows"]:
+                self._paint_row(painter, x, y, width, row, body, caption)
+                y += ROW_HEIGHT
+            if provider["error"]:
+                painter.setFont(caption)
+                painter.setPen(QColor(THEME_LOW))
+                painter.drawText(
+                    QRectF(x, y, width, 16),
+                    Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                    str(provider["error"]),
+                )
+                y += 16
+
+    def _paint_row(self, painter, x, y, width, row, body, caption):
+        label_w = 60.0
+        percent_w = 36.0
+        reset_w = 54.0
+        gap = 8.0
+        bar_x = x + label_w + gap
+        bar_w = max(24.0, width - label_w - percent_w - reset_w - 3 * gap)
+        bar_h = 6.0
+
+        painter.setFont(body)
+        painter.setPen(TEXT_PRIMARY)
+        painter.drawText(
+            QRectF(x, y, label_w, ROW_HEIGHT),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            row["label"],
+        )
+        bar_y = y + (ROW_HEIGHT - bar_h) / 2.0
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(TRACK)
+        painter.drawRoundedRect(QRectF(bar_x, bar_y, bar_w, bar_h), bar_h / 2, bar_h / 2)
+        remaining = row["remaining"]
+        if remaining > 0:
+            fill_w = max(bar_h, bar_w * remaining / 100.0)
+            fill_w = min(fill_w, bar_w)
+            painter.setBrush(QColor(QUOTA_COLORS[row["level"]]))
+            painter.drawRoundedRect(
+                QRectF(bar_x, bar_y, fill_w, bar_h), bar_h / 2, bar_h / 2
+            )
+        painter.setFont(caption)
+        painter.setPen(TEXT_SECONDARY)
+        percent_x = bar_x + bar_w + gap
+        painter.drawText(
+            QRectF(percent_x, y, percent_w, ROW_HEIGHT),
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            row["percent"],
+        )
+        reset_x = percent_x + percent_w + gap
+        painter.drawText(
+            QRectF(reset_x, y, reset_w, ROW_HEIGHT),
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            row["countdown"],
+        )
 
 
 class OpenCodeTray(QObject):
@@ -868,7 +1017,14 @@ class OpenCodeTray(QObject):
         self.menu = QMenu()
         self.quota_providers = []
         self.quota_exported_at = None
-        self.card = QuotaCard(on_refresh=self.refresh_quotas)
+        self._opened_by_hover = False
+        self._hover_suppressed = False
+        self._last_icon_press = 0.0
+        self._button_down = False
+        self.card = QuotaCard(
+            on_refresh=self.refresh_quotas,
+            on_outside_press=self._handle_outside_press,
+        )
 
         self.state_action = QAction("", self.menu)
         self.state_action.setEnabled(False)
@@ -966,15 +1122,49 @@ class OpenCodeTray(QObject):
             and (edge in ("top", "bottom") or abs(pos.y() - self.icon_x) <= 16)
         )
 
-    def _poll_outside_click(self):
-        if not self.card.isVisible() or self.card._closing:
+    def _is_on_icon(self, pos):
+        screen = QApplication.screenAt(pos) or QApplication.primaryScreen()
+        if screen is None:
+            return False
+        edge, avail = self._panel_edge(screen)
+        return self._over_icon(pos, edge, avail)
+
+    def _handle_icon_press(self):
+        now = time.monotonic()
+        if now - self._last_icon_press < 0.25:
             return
+        self._last_icon_press = now
+        if self.card.isVisible() and not self.card._closing:
+            if self._opened_by_hover:
+                # El clic fija la tarjeta abierta por hover en vez de cerrarla.
+                self._opened_by_hover = False
+            else:
+                # No reabrir por hover mientras el puntero siga en el icono.
+                self._hover_suppressed = True
+                self.card.close_card()
+        else:
+            self._opened_by_hover = False
+            self._hover_suppressed = False
+            self.show_quota_card(self.icon_x)
+
+    def _handle_outside_press(self, pos):
+        if self._is_on_icon(pos):
+            self._handle_icon_press()
+        else:
+            self.card.close_card()
+
+    def _poll_outside_click(self):
         sample = self.outside.poll()
         if sample is None:
             return
         x, y, mask = sample
-        if not mask & 0x1F00:  # Button1Mask..Button5Mask
+        down = bool(mask & 0x1F00)  # Button1Mask..Button5Mask
+        if not down:
+            self._button_down = False
             return
+        if self._button_down:
+            return
+        self._button_down = True
         cursor = QCursor.pos()
         screen = QApplication.screenAt(cursor) or QApplication.primaryScreen()
         if screen is None:
@@ -983,10 +1173,11 @@ class OpenCodeTray(QObject):
         pos = QPointF(x * ratio, y * ratio).toPoint()
         if self.card.geometry().contains(pos):
             return
-        edge, avail = self._panel_edge(screen)
-        if self._over_icon(pos, edge, avail):
+        if self._is_on_icon(pos):
+            self._handle_icon_press()
             return
-        self.card.close_card()
+        if self.card.isVisible() and not self.card._closing:
+            self.card.close_card()
 
     def eventFilter(self, obj, event):
         if (
@@ -995,13 +1186,8 @@ class OpenCodeTray(QObject):
             and not self.card._closing
         ):
             pos = event.globalPosition().toPoint()
-            screen = QApplication.screenAt(pos) or QApplication.primaryScreen()
-            on_icon = False
-            if screen is not None:
-                edge, avail = self._panel_edge(screen)
-                on_icon = self._over_icon(pos, edge, avail)
-            if not on_icon and not self.card.geometry().contains(pos):
-                self.card.close_card()
+            if not self.card.geometry().contains(pos):
+                self._handle_outside_press(pos)
         return False
 
     def _check_hover(self):
@@ -1012,15 +1198,27 @@ class OpenCodeTray(QObject):
         edge, avail = self._panel_edge(screen)
         over_icon = self._over_icon(cursor, edge, avail)
         over_card = self.card.isVisible() and self.card.geometry().contains(cursor)
-        if over_icon and not self.card.isVisible() and not self.card._closing:
+        if not over_icon:
+            self._hover_suppressed = False
+        if (
+            over_icon
+            and not self.card.isVisible()
+            and not self.card._closing
+            and not self._hover_suppressed
+        ):
             self._leave_due = None
+            self._opened_by_hover = True
             self.show_quota_card(self.icon_x)
         elif not over_icon and not over_card and self.card.isVisible():
+            if not self._opened_by_hover:
+                self._leave_due = None
+                return
             now = time.monotonic()
             if self._leave_due is None:
                 self._leave_due = now + 0.25
             elif now >= self._leave_due:
                 self._leave_due = None
+                self._opened_by_hover = False
                 self.card.close_card()
         else:
             self._leave_due = None
@@ -1028,21 +1226,10 @@ class OpenCodeTray(QObject):
     def on_tray_activated(self, reason):
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
             cursor = QCursor.pos()
-            screen = QApplication.screenAt(cursor) or QApplication.primaryScreen()
-            if screen is not None:
-                edge, avail = self._panel_edge(screen)
-                if edge in ("top", "bottom"):
-                    in_bar = (
-                        cursor.y() <= avail.top() + 2
-                        if edge == "top" else cursor.y() >= avail.bottom() - 2
-                    )
-                    if in_bar:
-                        self.icon_x = cursor.x()
-                        self._save_icon_x(cursor.x())
-            if self.card.isVisible():
-                self.card.close_card()
-            else:
-                self.show_quota_card(self.icon_x)
+            if self._is_on_icon(cursor):
+                self.icon_x = cursor.x()
+                self._save_icon_x(cursor.x())
+            self._handle_icon_press()
 
     def show_quota_card(self, anchor_x=None, *_args):
         self.refresh_quotas()

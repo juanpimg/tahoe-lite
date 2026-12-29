@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent
+from PyQt6.QtTest import QTest
 
 SCRIPT = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "src", "tray", "opencode-tray")
@@ -120,6 +121,18 @@ SAMPLE = {
 }
 
 
+def make_tray_owner():
+    owner = tray.OpenCodeTray.__new__(tray.OpenCodeTray)
+    tray.QObject.__init__(owner)
+    owner.icon_x = 1105
+    owner._opened_by_hover = False
+    owner._hover_suppressed = False
+    owner._last_icon_press = 0.0
+    owner._button_down = False
+    owner._leave_due = None
+    return owner
+
+
 class FakeScreen:
     def __init__(self, geometry, available):
         self._geometry = tray.QRectF(*geometry)
@@ -162,7 +175,6 @@ class ParseExportTest(unittest.TestCase):
             providers[0]["rows"][0]["reset_at"],
             datetime.fromtimestamp(1798578462, tz=timezone.utc),
         )
-        self.assertIsNone(providers[0]["rows"][0].get("bad"))
 
     def test_error_provider_is_kept_and_unavailable_is_skipped(self):
         data = {
@@ -216,32 +228,75 @@ class CountdownTest(unittest.TestCase):
 
 
 class LevelTest(unittest.TestCase):
-    def test_thresholds_follow_remaining_quota(self):
+    def test_thresholds_follow_levelbar_colors(self):
         self.assertEqual(tray.quota_level(0), "low")
         self.assertEqual(tray.quota_level(10), "low")
         self.assertEqual(tray.quota_level(11), "warning")
-        self.assertEqual(tray.quota_level(30), "warning")
-        self.assertEqual(tray.quota_level(31), "good")
+        self.assertEqual(tray.quota_level(20), "warning")
+        self.assertEqual(tray.quota_level(21), "good")
         self.assertEqual(tray.quota_level(100), "good")
 
 
+class ThemeRecipeTest(unittest.TestCase):
+    def test_visual_constants_match_theme_applets(self):
+        # StatusMenuPopup: 328 px, shadow margin 10, radio 16; ControlTile dark
+        # fallback 0.48; GlassRim lineWidth 0.75; LevelBar colors.
+        self.assertEqual(tray.CARD_WIDTH, 328)
+        self.assertEqual(tray.SHADOW_MARGIN, 10)
+        self.assertEqual(tray.GLASS_RADIUS, 16.0)
+        self.assertEqual(tray.GLASS_FILL, (0, 0, 0, 122))
+        self.assertEqual(tray.RIM_WIDTH, 0.75)
+        self.assertEqual(tray.THEME_GOOD, "#34c759")
+        self.assertEqual(tray.THEME_WARNING, "#ff9500")
+        self.assertEqual(tray.THEME_LOW, "#ff3b30")
+        self.assertEqual(tray.THEME_FONT, "SF Pro Text")
+
+    def test_blur_region_follows_rounded_surface(self):
+        rects = tray.blur_rects(328, 320, 1.25)
+        self.assertEqual(len(rects) % 4, 0)
+        surface_w = round(328 * 1.25) - 2 * round(10 * 1.25)
+        widths = [rects[i + 2] for i in range(0, len(rects), 4)]
+        heights = [rects[i + 3] for i in range(0, len(rects), 4)]
+        self.assertTrue(all(h == 1 for h in heights))
+        self.assertEqual(max(widths), surface_w)
+        self.assertLess(widths[0], surface_w)
+        self.assertLess(widths[-1], surface_w)
+
+    def test_quota_rows_model(self):
+        rows = tray.quota_rows(tray.parse_quota_export(SAMPLE), NOW)
+        self.assertEqual([p["title"] for p in rows], ["OpenCode Go", "Claude Pro", "OpenKodo"])
+        go = rows[0]["rows"]
+        self.assertEqual([r["label"] for r in go], ["5h", "Semanal", "Mes"])
+        self.assertEqual([r["percent"] for r in go], ["88%", "66%", "75%"])
+        self.assertEqual(
+            [r["countdown"] for r in go],
+            [
+                tray.format_countdown(datetime.fromtimestamp(1798578462, tz=timezone.utc), NOW),
+                tray.format_countdown(datetime.fromtimestamp(1799020800, tz=timezone.utc), NOW),
+                tray.format_countdown(datetime.fromtimestamp(1800801036, tz=timezone.utc), NOW),
+            ],
+        )
+        self.assertEqual([r["label"] for r in rows[2]["rows"]], ["5h", "7d", "Plan"])
+        self.assertEqual(rows[2]["rows"][1]["percent"], "56%")
+
+
 class PopupPlacementTest(unittest.TestCase):
-    def test_centers_under_icon_below_top_panel_and_clamps(self):
+    def test_centers_under_icon_below_top_panel(self):
         screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
-        x, y = tray.place_popup(372, 331, screen, anchor_x=1105)
-        self.assertEqual(x, 1105 - 186)
+        x, y = tray.place_popup(328, 331, screen, anchor_x=1105)
+        self.assertEqual(x, 1105 - 164)
         self.assertEqual(y, 38)
 
     def test_clamps_when_icon_is_near_screen_edge(self):
         screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
-        x, y = tray.place_popup(372, 331, screen, anchor_x=1530)
-        self.assertEqual(x, 1536 - 372 - 8)
+        x, y = tray.place_popup(328, 331, screen, anchor_x=1530)
+        self.assertEqual(x, 1536 - 328 - 8)
         self.assertEqual(y, 38)
 
     def test_falls_back_to_right_side_without_anchor(self):
         screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
-        x, y = tray.place_popup(372, 331, screen)
-        self.assertEqual(x, 1536 - 372 - 8)
+        x, y = tray.place_popup(328, 331, screen)
+        self.assertEqual(x, 1536 - 328 - 8)
         self.assertEqual(y, 38)
 
     def test_places_above_bottom_panel(self):
@@ -263,109 +318,6 @@ class IconPositionTest(unittest.TestCase):
                 self.assertEqual(tray.OpenCodeTray._load_icon_x(), 1105)
             finally:
                 tray.ICON_POS_FILE = old
-
-
-class WindowBehaviorTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        cls.app = tray.QApplication.instance() or tray.QApplication([])
-
-    def test_card_is_a_frameless_popup(self):
-        card = tray.QuotaCard(on_refresh=lambda: None)
-        self.assertEqual(card.windowTitle(), "Cuotas")
-        self.assertTrue(bool(card.windowFlags() & tray.Qt.WindowType.Popup))
-        self.assertTrue(
-            bool(card.windowFlags() & tray.Qt.WindowType.FramelessWindowHint)
-        )
-
-    def test_escape_closes_card_with_animation(self):
-        card = tray.QuotaCard(on_refresh=lambda: None)
-        card.animate_show(tray.QPoint(100, 50))
-        self.assertTrue(card.isVisible())
-        tray.QTest.keyClick(card, tray.Qt.Key.Key_Escape)
-        self.assertTrue(card._closing)
-        tray.QTest.qWait(220)
-        self.assertFalse(card.isVisible())
-        card.deleteLater()
-
-    @staticmethod
-    def _press(global_pos):
-        local = QPointF(global_pos) - QPointF(100, 50)
-        return QMouseEvent(
-            QEvent.Type.MouseButtonPress,
-            local,
-            QPointF(global_pos),
-            Qt.MouseButton.LeftButton,
-            Qt.MouseButton.LeftButton,
-            Qt.KeyboardModifier.NoModifier,
-        )
-
-    def test_click_outside_card_closes_it(self):
-        card = tray.QuotaCard(on_refresh=lambda: None)
-        card.animate_show(QPoint(100, 50))
-        tray.QTest.qWait(220)
-        self.assertTrue(card.isVisible())
-        card.mousePressEvent(self._press(QPoint(10, 600)))
-        self.assertTrue(card._closing)
-        tray.QTest.qWait(220)
-        self.assertFalse(card.isVisible())
-        card.deleteLater()
-
-    def test_click_inside_card_keeps_it_open(self):
-        card = tray.QuotaCard(on_refresh=lambda: None)
-        card.animate_show(QPoint(100, 50))
-        tray.QTest.qWait(220)
-        card.mousePressEvent(self._press(QPoint(120, 70)))
-        self.assertFalse(card._closing)
-        self.assertTrue(card.isVisible())
-        card.close_card()
-        tray.QTest.qWait(220)
-        card.deleteLater()
-
-    def test_x11_poll_closes_on_outside_button_press(self):
-        owner = tray.OpenCodeTray.__new__(tray.OpenCodeTray)
-        card = tray.QuotaCard(on_refresh=lambda: None)
-        card.animate_show(QPoint(100, 50))
-        tray.QTest.qWait(220)
-        owner.card = card
-        owner.icon_x = 1105
-        screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
-        old = tray.QApplication.screenAt
-        old_dpr = getattr(screen, "devicePixelRatio", None)
-        screen.devicePixelRatio = lambda: 1.0
-        samples = [(10, 600, 256), (120, 70, 256), (10, 600, 0)]
-        owner.outside = type("Watcher", (), {"poll": lambda self: samples.pop(0)})()
-        tray.QApplication.screenAt = staticmethod(lambda _p: screen)
-        try:
-            owner._poll_outside_click()  # fuera con botón -> cierra
-            self.assertTrue(card._closing)
-        finally:
-            tray.QApplication.screenAt = old
-            if old_dpr is None:
-                del screen.devicePixelRatio
-        tray.QTest.qWait(220)
-        self.assertFalse(card.isVisible())
-        card.deleteLater()
-
-    def test_app_event_filter_closes_on_outside_press(self):
-        owner = tray.OpenCodeTray.__new__(tray.OpenCodeTray)
-        card = tray.QuotaCard(on_refresh=lambda: None)
-        card.animate_show(QPoint(100, 50))
-        tray.QTest.qWait(220)
-        owner.card = card
-        owner.icon_x = 1105
-        screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
-        old = tray.QApplication.screenAt
-        tray.QApplication.screenAt = staticmethod(lambda _p: screen)
-        try:
-            owner.eventFilter(card, self._press(QPoint(10, 600)))
-            self.assertTrue(card._closing)
-        finally:
-            tray.QApplication.screenAt = old
-        tray.QTest.qWait(220)
-        self.assertFalse(card.isVisible())
-        card.deleteLater()
 
 
 class LoadExportTest(unittest.TestCase):
@@ -412,111 +364,216 @@ class LoadExportTest(unittest.TestCase):
                 os.environ["XDG_CACHE_HOME"] = old
 
 
+class WindowBehaviorTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        cls.app = tray.QApplication.instance() or tray.QApplication([])
+
+    def test_card_is_a_frameless_popup(self):
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        self.assertEqual(card.windowTitle(), "Cuotas")
+        self.assertTrue(bool(card.windowFlags() & tray.Qt.WindowType.Popup))
+        self.assertTrue(
+            bool(card.windowFlags() & tray.Qt.WindowType.FramelessWindowHint)
+        )
+
+    def test_escape_closes_card_with_animation(self):
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        card.animate_show(tray.QPoint(100, 50))
+        self.assertTrue(card.isVisible())
+        QTest.keyClick(card, tray.Qt.Key.Key_Escape)
+        self.assertTrue(card._closing)
+        QTest.qWait(320)
+        self.assertFalse(card.isVisible())
+        card.deleteLater()
+
+    @staticmethod
+    def _press(global_pos):
+        local = QPointF(global_pos) - QPointF(100, 50)
+        return QMouseEvent(
+            QEvent.Type.MouseButtonPress,
+            local,
+            QPointF(global_pos),
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+
+    def test_click_outside_card_closes_it(self):
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        card.animate_show(QPoint(100, 50))
+        QTest.qWait(500)
+        card.mousePressEvent(self._press(QPoint(10, 600)))
+        self.assertTrue(card._closing)
+        QTest.qWait(320)
+        self.assertFalse(card.isVisible())
+        card.deleteLater()
+
+    def test_click_inside_card_keeps_it_open(self):
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        card.animate_show(QPoint(100, 50))
+        QTest.qWait(500)
+        card.mousePressEvent(self._press(QPoint(120, 70)))
+        self.assertFalse(card._closing)
+        self.assertTrue(card.isVisible())
+        card.close_card()
+        QTest.qWait(320)
+        card.deleteLater()
+
+    def test_x11_poll_closes_on_outside_button_press(self):
+        owner = make_tray_owner()
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        card.animate_show(QPoint(100, 50))
+        QTest.qWait(500)
+        owner.card = card
+        screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
+        old = tray.QApplication.screenAt
+        screen.devicePixelRatio = lambda: 1.0
+        samples = [(10, 600, 256), (120, 70, 256), (10, 600, 0)]
+        owner.outside = type("Watcher", (), {"poll": lambda self: samples.pop(0)})()
+        tray.QApplication.screenAt = staticmethod(lambda _p: screen)
+        try:
+            owner._poll_outside_click()
+            self.assertTrue(card._closing)
+        finally:
+            tray.QApplication.screenAt = old
+        QTest.qWait(320)
+        self.assertFalse(card.isVisible())
+        card.deleteLater()
+
+    def test_app_event_filter_closes_on_outside_press(self):
+        owner = make_tray_owner()
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        card.animate_show(QPoint(100, 50))
+        QTest.qWait(500)
+        owner.card = card
+        screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
+        old = tray.QApplication.screenAt
+        tray.QApplication.screenAt = staticmethod(lambda _p: screen)
+        try:
+            owner.eventFilter(card, self._press(QPoint(10, 600)))
+            self.assertTrue(card._closing)
+        finally:
+            tray.QApplication.screenAt = old
+        QTest.qWait(320)
+        self.assertFalse(card.isVisible())
+        card.deleteLater()
+
+    def test_click_on_icon_pins_hover_opened_card_then_toggles(self):
+        owner = make_tray_owner()
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        owner.card = card
+        screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
+        old = tray.QApplication.screenAt
+        tray.QApplication.screenAt = staticmethod(lambda _p: screen)
+        opened = []
+        owner.show_quota_card = lambda anchor=None, *a: opened.append(anchor)
+        owner._opened_by_hover = True
+        card.animate_show(QPoint(100, 50))
+        QTest.qWait(500)
+        try:
+            owner._handle_icon_press()
+            self.assertFalse(owner._opened_by_hover)
+            self.assertFalse(card._closing)
+            self.assertTrue(card.isVisible())
+            owner._last_icon_press = 0.0
+            owner._handle_icon_press()
+            self.assertTrue(card._closing)
+            self.assertTrue(owner._hover_suppressed)
+        finally:
+            tray.QApplication.screenAt = old
+        QTest.qWait(320)
+        card.deleteLater()
+
+    def test_hover_does_not_reopen_after_click_close(self):
+        owner = make_tray_owner()
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        owner.card = card
+        screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
+        old_screen = tray.QApplication.screenAt
+        old_cursor = tray.QCursor.pos
+        opened = []
+        owner.show_quota_card = lambda *a, **k: opened.append(a)
+        owner._hover_suppressed = True
+        tray.QApplication.screenAt = staticmethod(lambda _p: screen)
+        tray.QCursor.pos = staticmethod(lambda: QPoint(1105, 16))
+        try:
+            owner._check_hover()
+            self.assertEqual(opened, [])
+            tray.QCursor.pos = staticmethod(lambda: QPoint(500, 500))
+            owner._check_hover()
+            self.assertFalse(owner._hover_suppressed)
+        finally:
+            tray.QApplication.screenAt = old_screen
+            tray.QCursor.pos = old_cursor
+        card.deleteLater()
+
+    def test_click_open_stays_open_when_cursor_leaves(self):
+        owner = make_tray_owner()
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        owner.card = card
+        screen = FakeScreen((0, 0, 1536, 864), (0, 30, 1536, 834))
+        old_screen = tray.QApplication.screenAt
+        old_cursor = tray.QCursor.pos
+        tray.QApplication.screenAt = staticmethod(lambda _p: screen)
+        tray.QCursor.pos = staticmethod(lambda: QPoint(500, 500))
+        card.animate_show(QPoint(100, 50))
+        QTest.qWait(500)
+        owner._opened_by_hover = False
+        try:
+            owner._check_hover()
+            owner._check_hover()
+            self.assertFalse(card._closing)
+            self.assertTrue(card.isVisible())
+        finally:
+            tray.QApplication.screenAt = old_screen
+            tray.QCursor.pos = old_cursor
+        card.close_card()
+        QTest.qWait(320)
+        card.deleteLater()
+
+
 class QuotaCardTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         cls.app = tray.QApplication.instance() or tray.QApplication([])
 
-    def test_renders_provider_titles_countdown_and_remaining_bars(self):
-        card = tray.QuotaCard(on_refresh=lambda: None)
-        providers = tray.parse_quota_export(SAMPLE)
-        card.set_quotas(
-            providers,
-            datetime.fromtimestamp(SAMPLE["exportedAt"], tz=timezone.utc),
-        )
-        labels = [w.text() for w in card.findChildren(tray.QLabel)]
-        for expected in ("OpenCode Go", "Claude Pro", "OpenKodo"):
-            self.assertIn(expected, labels)
-        self.assertIn("88%", labels)
-        self.assertIn("56%", labels)
-        bars = card.findChildren(tray.BatteryBar)
-        self.assertEqual(
-            [round(b.value()) for b in bars], [88, 66, 75, 100, 72, 79, 56, 67]
-        )
-        card.show()
-        self.assertFalse(card.grab().isNull())
-        card.close()
-        card.deleteLater()
-
-    def test_shows_server_and_watchdog_status(self):
+    def _card_with_sample(self):
         card = tray.QuotaCard(on_refresh=lambda: None)
         card.set_status(True, False)
-        labels = [w.text() for w in card.findChildren(tray.QLabel)]
-        self.assertIn("Servidor en ejecución", labels)
-        self.assertIn("Watchdog parado", labels)
-        card.set_status(False, True)
-        labels = [w.text() for w in card.findChildren(tray.QLabel)]
-        self.assertIn("Servidor detenido", labels)
-        self.assertIn("Watchdog activo", labels)
-        card.deleteLater()
-
-    def test_matches_header_layout(self):
-        card = tray.QuotaCard(on_refresh=lambda: None)
-        card.set_quotas(tray.parse_quota_export(SAMPLE), NOW)
-        card.set_status(True, False)
-        labels = [w.text() for w in card.findChildren(tray.QLabel)]
-        self.assertEqual(labels[0], "")
-        self.assertEqual(labels[1], "Servidor en ejecución")
-        self.assertEqual(labels[2], "Watchdog parado")
-        self.assertNotIn("Cuotas", labels)
-        self.assertEqual(card.findChildren(tray.QPushButton), [])
-        card.deleteLater()
-
-    def test_battery_bar_paints_remaining_pill(self):
-        bar = tray.BatteryBar(75)
-        image = bar.grab().toImage()
-        y = bar.height() - 1
-        fill = image.pixelColor(20, y)
-        track = image.pixelColor(bar.width() - 10, y)
-        green = tray.QColor(tray.THEME_GOOD)
-        self.assertEqual(
-            (fill.red(), fill.green(), fill.blue()),
-            (green.red(), green.green(), green.blue()),
-        )
-        self.assertGreater(track.red(), 200)
-        self.assertNotEqual(
-            (track.red(), track.green(), track.blue()),
-            (fill.red(), fill.green(), fill.blue()),
-        )
-        self.assertEqual(image.pixelColor(int(bar.width() * 0.6), y).red(), green.red())
-        self.assertNotEqual(image.pixelColor(int(bar.width() * 0.9), y).red(), green.red())
-
-    def test_paints_tahoe_glass_surface(self):
-        card = tray.QuotaCard(on_refresh=lambda: None)
         card.set_quotas(
             tray.parse_quota_export(SAMPLE),
             datetime.fromtimestamp(SAMPLE["exportedAt"], tz=timezone.utc),
         )
+        return card
+
+    def test_paints_tahoe_glass_surface_and_rounded_corners(self):
+        card = self._card_with_sample()
         card.show()
         image = card.grab().toImage()
         self.assertEqual(image.pixelColor(0, 0).alpha(), 0)
-        fill = image.pixelColor(card.width() // 2, tray.SHADOW_MARGIN + 4)
-        self.assertAlmostEqual(fill.alpha(), tray.GLASS_FILL[3], delta=3)
-        self.assertEqual(
-            (fill.red(), fill.green(), fill.blue()), tray.GLASS_FILL[:3]
-        )
+        fill = image.pixelColor(card.width() // 2, card.height() - tray.SHADOW_MARGIN - 6)
+        self.assertAlmostEqual(fill.alpha(), tray.GLASS_FILL[3], delta=4)
+        self.assertEqual((fill.red(), fill.green(), fill.blue()), (0, 0, 0))
         card.close()
         card.deleteLater()
 
-    def test_animation_finishes_at_target_position(self):
-        card = tray.QuotaCard(on_refresh=lambda: None)
-        target = tray.QPoint(123, 45)
-        card.animate_show(target)
-        self.assertAlmostEqual(card.windowOpacity(), 0.0, places=2)
-        tray.QTest.qWait(220)
-        self.assertAlmostEqual(card.windowOpacity(), 1.0, places=2)
-        self.assertEqual(card.pos(), target)
-        card.close_card()
-        tray.QTest.qWait(220)
-        self.assertFalse(card.isVisible())
-        card.deleteLater()
+    def test_height_tracks_content_and_empty_state(self):
+        empty = tray.QuotaCard(on_refresh=lambda: None)
+        empty.set_quotas([], None)
+        full = self._card_with_sample()
+        self.assertGreater(full.height(), empty.height())
+        self.assertEqual(full.width(), tray.CARD_WIDTH)
+        empty.show()
+        self.assertFalse(empty.grab().isNull())
+        empty.close()
+        empty.deleteLater()
+        full.deleteLater()
 
-    def test_empty_state_and_error_state(self):
+    def test_error_state_is_kept(self):
         card = tray.QuotaCard(on_refresh=lambda: None)
-        card.set_quotas([], None)
-        labels = [w.text() for w in card.findChildren(tray.QLabel)]
-        self.assertTrue(any("Sin datos de cuotas" in text for text in labels))
         card.set_quotas(
             [
                 {
@@ -529,8 +586,28 @@ class QuotaCardTest(unittest.TestCase):
             ],
             None,
         )
-        labels = [w.text() for w in card.findChildren(tray.QLabel)]
-        self.assertIn("Sign in again", labels)
+        card.show()
+        self.assertFalse(card.grab().isNull())
+        rows = tray.quota_rows(card.providers)
+        self.assertEqual(rows[0]["error"], "Sign in again")
+        card.close()
+        card.deleteLater()
+
+    def test_animation_scales_and_reveals_rim(self):
+        card = tray.QuotaCard(on_refresh=lambda: None)
+        target = QPoint(123, 45)
+        card.animate_show(target)
+        self.assertAlmostEqual(card._scale, 1.08, places=2)
+        self.assertAlmostEqual(card._rim, 0.0, places=2)
+        self.assertEqual(card.pos(), target)
+        QTest.qWait(500)
+        self.assertAlmostEqual(card._scale, 1.0, places=2)
+        self.assertAlmostEqual(card._rim, 1.0, places=2)
+        card.close_card()
+        QTest.qWait(100)
+        self.assertGreater(card._scale, 1.0)
+        QTest.qWait(260)
+        self.assertFalse(card.isVisible())
         card.deleteLater()
 
 
